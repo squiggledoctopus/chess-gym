@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { Chess } from "chess.js";
+import { names } from "./trainer.js";
 import bank from "./puzzles.js";
 import { squares } from "./trainer.js";
+const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
+test.beforeEach(async ({ page }) => {
+  await page.route(beacon, (route) => route.abort("blockedbyclient"));
+});
 for (const width of [320, 390, 1280]) {
   test.describe(String(width), () => {
     test.use({ viewport: { width, height: 800 }, hasTouch: width < 500 });
@@ -9,7 +15,13 @@ for (const width of [320, 390, 1280]) {
         let seed = 123;
         Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       });
+      const blocked = page.waitForEvent(
+        "requestfailed",
+        (r) => r.url() === beacon,
+      );
       await page.goto("./");
+      await blocked;
+      await page.selectOption("#colour", "both");
       const cell = (s) => page.locator('[data-square="' + s + '"]');
       const click = async (s) =>
         width < 500 ? cell(s).tap() : cell(s).click();
@@ -72,8 +84,8 @@ for (const width of [320, 390, 1280]) {
           ).toBe(width);
           expect(
             await cell(to)
-              .locator("i")
-              .evaluate((i) => parseFloat(getComputedStyle(i).fontSize)),
+              .locator("svg")
+              .evaluate((svg) => svg.getBoundingClientRect().width),
           ).toBeGreaterThan(27);
           await page.click("#next");
           seen.add(side);
@@ -94,10 +106,82 @@ test("keyboard navigation and selection", async ({ page }) => {
   await first.focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#board button").nth(1)).toBeFocused();
-  const side = (await page.locator("#side").innerText()).split(" ").at(-1);
+  const side = "White";
   const own = page.locator('button[aria-label*="' + side + '"]').first();
   await own.press("Enter");
   await expect(own).toHaveAttribute("aria-pressed", "true");
   await own.press("Space");
   await expect(own).toHaveAttribute("aria-pressed", "false");
 });
+
+function expectedBoard(game, side) {
+  const cells = game
+    .board()
+    .flat()
+    .map((piece, i) => {
+      const sq = "abcdefgh"[i % 8] + (8 - Math.floor(i / 8));
+      if (!piece) return [sq, sq + " empty", null, null];
+      const white = piece.color === "w";
+      return [
+        sq,
+        sq + (white ? " White " : " Black ") + names[piece.type],
+        white ? piece.type.toUpperCase() : piece.type,
+        white ? "rgb(255, 255, 255)" : "rgb(16, 33, 44)",
+      ];
+    });
+  return side === "w" ? cells : cells.reverse();
+}
+async function readBoard(page) {
+  return page.locator("#board button").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const svg = cell.querySelector("svg");
+      return [
+        cell.dataset.square,
+        cell.getAttribute("aria-label"),
+        svg?.dataset.piece ?? null,
+        svg ? getComputedStyle(svg).fill : null,
+      ];
+    }),
+  );
+}
+for (const pref of ["w", "b", "both"])
+  test("complete mixed round " + pref, async ({ page }) => {
+    await page.goto("./");
+    await expect(page.locator("#colour")).toHaveValue("w");
+    if (pref !== "w") await page.selectOption("#colour", pref);
+    const count = pref === "both" ? 60 : 30;
+    await expect(page.locator("#progress")).toHaveText("1 / " + count / 3);
+    await page.click("#next");
+    await page.selectOption("#mode", "mixed");
+    const remaining = new Set(
+      bank.filter((p) => pref === "both" || p.side === pref),
+    );
+    for (let i = 1; i <= count; i++) {
+      await expect(page.locator("#progress")).toHaveText(i + " / " + count);
+      const actual = await readBoard(page);
+      const side = actual[0][0] === "a8" ? "w" : "b";
+      const puzzle = [...remaining].find(
+        (p) =>
+          p.side === side &&
+          Object.values(squares(p.fen)).join("") ===
+            (side === "w" ? actual : [...actual].reverse())
+              .map((c) => c[2] ?? ".")
+              .join(""),
+      );
+      expect(puzzle).toBeDefined();
+      remaining.delete(puzzle);
+      const game = new Chess(puzzle.fen);
+      expect(actual).toEqual(expectedBoard(game, side));
+      await expect(page.locator("#turn")).toHaveText(
+        game.turn() === "w" ? "White to move" : "Black to move",
+      );
+      const [move, explanation] = Object.entries(puzzle.answers)[0];
+      game.move(move);
+      await page.locator("#show").press("Enter");
+      expect(await readBoard(page)).toEqual(expectedBoard(game, side));
+      await expect(page.getByRole("status")).toContainText(explanation);
+      await page.locator("#next").press("Enter");
+    }
+    expect(remaining.size).toBe(0);
+    await expect(page.locator("#progress")).toHaveText("1 / " + count);
+  });

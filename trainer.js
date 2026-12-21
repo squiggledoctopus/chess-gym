@@ -15,8 +15,12 @@ export function squares(fen) {
     [...rows].map((p, i) => ["abcdefgh"[i % 8] + (8 - Math.floor(i / 8)), p]),
   );
 }
-export function round(bank, mode) {
-  const pool = bank.filter((p) => mode === "mixed" || p.mode === mode);
+export function round(bank, mode, side = "both") {
+  const pool = bank.filter(
+    (p) =>
+      (mode === "mixed" || p.mode === mode) &&
+      (side === "both" || p.side === side),
+  );
   // Shuffle within tiers so the sparsest boards always come first.
   const count = (p) => p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
   const result = [];

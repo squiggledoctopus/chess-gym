@@ -114,18 +114,28 @@ main {
   background: #bfeb83;
   box-shadow: inset 0 0 0 3px #267251;
 }
-i {
-  font:
-    normal 9.6cqw/1 "DejaVu Sans",
-    "Segoe UI Symbol",
-    "Apple Symbols",
-    serif;
+#colour {
+  margin: 0;
+  padding: 4px;
+  font-size: 0.9rem;
 }
-.white i {
-  color: #fffefa;
-  -webkit-text-stroke: 0.29cqw #12282a;
-  filter: drop-shadow(0 0.3cqw #162d2c);
+#side:empty {
+  display: none;
 }
+.turn {
+  gap: 3px;
+  font-size: clamp(0.8rem, 4vw, 0.95rem);
+}
+.piece {
+  width: 91%;
+  pointer-events: none;
+}
+.piece svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 b {
   position: absolute;
   font: bold max(9px, 1.85cqw)/1 system-ui;

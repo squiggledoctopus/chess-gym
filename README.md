@@ -4,7 +4,7 @@ A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spo
 
 ## Run locally
 
-From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, system Unicode chess glyphs and an original octopus mark. Training uses only the loaded local files. Reloading still needs the static site.
+From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and an original octopus mark. The optional asynchronous Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
 
 ## Verify
 
@@ -19,9 +19,13 @@ npm test
 
 With Chromium already installed, skip the browser installation and run `CHROMIUM_PATH=/usr/bin/chromium npm test` with its actual path. The full suite validates the bank, runs Node tests and checks touch, mouse and keyboard interaction in Chromium at 320, 390 and 1280 CSS pixels. CI repeats this on pushes and pull requests.
 
+### Visual checks for issue #3
+
+In Chromium at 320px and 1280px, I compared both colours of all six piece types on light and dark squares. White pieces have a white interior and outlined base. Black pieces have a solid base with a contrasting band. I also checked the Black-to-move capture with the white king on e5 at 320px. No physical Android device was available. Playwright blocks analytics and compares rendered boards and demonstrated moves with chess.js across full Mixed rounds.
+
 ## Puzzle bank
 
-The 60 original positions were selected from offline simulated games using the Python chess package (legal moves with a preference for captures). Each mode has 10 positions per learner colour. A new mode starts a fresh round. Positions shuffle without replacement within tiers of up to five, six to seven, then eight or more pieces. Piece count approximates visual complexity. Progress resets on reload.
+The 60 original positions were selected from offline simulated games using the Python chess package (legal moves with a preference for captures). Each mode has 10 positions per learner colour. Practice starts with White. Choose Play Black to keep Black at the bottom, or Both to allow the board to rotate between puzzles. Mixed combines exercise types while respecting this preference. Changing either selector starts a fresh round. One colour gives 10 puzzles per exercise or 30 in Mixed. Both doubles those counts. In danger exercises the opponent moves next. Positions shuffle without replacement within tiers of up to five, six to seven, then eight or more pieces. Piece count approximates visual complexity. Progress resets on reload.
 
 Each record in `puzzles.js` contains:
 
