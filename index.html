@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chess Gym · Squiggledoctopus</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./style.css" />
+  <header>
+    <svg viewBox="0 0 64 58" width="56" aria-hidden="true">
+      <path
+        stroke="#e8654e"
+        stroke-width="8"
+        stroke-linecap="round"
+        fill="none"
+        d="M17 33Q7 48 4 36M22 36Q16 57 10 48M28 34Q30 58 22 53M47 33Q57 48 60 36M42 36Q48 57 54 48M36 34Q34 58 42 53"
+      />
+      <rect fill="#e8654e" x="12" y="2" width="40" height="42" rx="20" />
+      <path
+        fill="none"
+        stroke="#193937"
+        stroke-width="3"
+        stroke-linecap="round"
+        d="M23 20v4m18-4v4M28 27q4 6 8 0"
+      />
+    </svg>
+    <div>
+      <small>Squiggledoctopus</small>
+      <h1>Chess Gym</h1>
+    </div>
+    <label
+      >Practice
+      <select id="mode">
+        <option value="capture">Spot the capture</option>
+        <option value="danger">Spot the danger</option>
+        <option value="mate">Checkmate in one</option>
+        <option value="mixed">Mixed</option>
+      </select></label
+    >
+  </header>
+  <main>
+    <section>
+      <div class="turn"><strong id="side"></strong><span id="turn"></span></div>
+      <div
+        id="board"
+        role="group"
+        aria-label="Chessboard. Use arrow keys to navigate, Enter or Space to choose."
+      ></div>
+    </section>
+    <article>
+      <small id="progress"></small>
+      <h2 id="title"></h2>
+      <p id="prompt"></p>
+      <div id="feedback" role="status"></div>
+      <nav aria-label="Practice controls">
+        <button id="retry">Retry</button><button id="hint">Hint</button
+        ><button id="show">Show answer</button>
+        <button id="next">Next puzzle &nbsp; →</button>
+      </nav>
+    </article>
+  </main>
+  <script type="module" src="./app.js"></script>
+</html>
