@@ -39,7 +39,14 @@
   </header>
   <main>
     <section>
-      <div class="turn"><strong id="side"></strong><span id="turn"></span></div>
+      <div class="turn">
+        <select id="colour" aria-label="Practice colour">
+          <option value="w">Play White</option>
+          <option value="b">Play Black</option>
+          <option value="both">Both ↕</option>
+        </select>
+        <strong id="side"></strong><span id="turn"></span>
+      </div>
       <div
         id="board"
         role="group"
@@ -59,4 +66,12 @@
     </article>
   </main>
   <script type="module" src="./app.js"></script>
+  <!-- Cloudflare Web Analytics -->
+  <script
+    async
+    type="module"
+    src="https://static.cloudflareinsights.com/beacon.min.js"
+    data-cf-beacon='{"token": "4e510a202c514594976e5301bf363256"}'
+  ></script>
+  <!-- End Cloudflare Web Analytics -->
 </html>

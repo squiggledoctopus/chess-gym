@@ -67,3 +67,18 @@ test("a wrong piece or move cannot solve a puzzle", () => {
     assert.equal(answer(p, wrong), undefined);
   }
 });
+for (const side of ["w", "b"])
+  for (const mode of ["capture", "danger", "mate", "mixed"]) {
+    test(mode + " filters " + side, () => {
+      const pool = round(bank, mode, side);
+      assert.equal(pool.length, mode === "mixed" ? 30 : 10);
+      assert.deepEqual(
+        new Set(pool),
+        new Set(
+          bank.filter(
+            (p) => p.side === side && (mode === "mixed" || p.mode === mode),
+          ),
+        ),
+      );
+    });
+  }

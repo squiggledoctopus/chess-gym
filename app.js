@@ -1,3 +1,4 @@
+import { pieceSVG } from "./pieces.js";
 import bank from "./puzzles.js";
 import { round, answer, names, squares } from "./trainer.js";
 const el = (id) => document.getElementById(id);
@@ -30,14 +31,13 @@ function draw(from, to) {
       type = p.toLowerCase();
     cell.classList.toggle("selected", sq === from);
     cell.classList.toggle("target", sq === to);
-    cell.classList.toggle("white", owner(p) === "w");
+
     cell.setAttribute("aria-pressed", String(sq === from));
     cell.setAttribute(
       "aria-label",
       sq + " " + (p === "." ? "empty" : colour(owner(p)) + " " + names[type]),
     );
-    cell.querySelector("i").textContent =
-      p === "." ? "" : "♚♛♜♝♞♟"["kqrbnp".indexOf(type)] + "\uFE0E";
+    cell.querySelector(".piece").innerHTML = pieceSVG(p);
   }
 }
 function reset() {
@@ -50,7 +50,7 @@ function reset() {
 }
 function next() {
   if (!queue?.length) {
-    queue = round(bank, mode.value);
+    queue = round(bank, mode.value, el("colour").value);
     index = 0;
   }
   puzzle = queue.shift();
@@ -59,7 +59,8 @@ function next() {
     '[value="' + puzzle.mode + '"]',
   ).text;
   el("prompt").textContent = prompts[puzzle.mode];
-  el("side").textContent = "You play " + colour(puzzle.side);
+  el("side").textContent =
+    el("colour").value === "both" ? "You: " + colour(puzzle.side) : "";
 
   order = Object.keys(squares(puzzle.fen));
   if (puzzle.side === "b") order.reverse();
@@ -70,7 +71,7 @@ function next() {
     cell.tabIndex = i === 0 ? 0 : -1;
     if ((i + Math.floor(i / 8)) % 2) cell.className = "dark";
     cell.innerHTML =
-      "<i></i>" +
+      "<span class='piece'></span>" +
       (i % 8 === 0 ? "<b>" + sq[1] + "</b>" : "") +
       (i >= 56 ? '<b class="file">' + sq[0] + "</b>" : "");
     cell.onclick = () => choose(sq);
@@ -161,7 +162,7 @@ el("show").onclick = () => {
 };
 el("retry").onclick = reset;
 el("next").onclick = next;
-mode.onchange = () => {
+mode.onchange = el("colour").onchange = () => {
   queue = [];
   next();
 };
