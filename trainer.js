@@ -21,15 +21,18 @@ export function round(bank, mode, side = "both") {
       (mode === "mixed" || p.mode === mode) &&
       (side === "both" || p.side === side),
   );
-  // Shuffle within tiers so the sparsest boards always come first.
-  const count = (p) => p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
   const result = [];
-  for (const limit of [5, 7, 64]) {
-    const tier = pool.filter((p) => count(p) <= limit && !result.includes(p));
-    while (tier.length)
-      result.push(...tier.splice(Math.floor(Math.random() * tier.length), 1));
+  for (const tier of ["warmup", "choice", "busy"]) {
+    const group = pool.filter((p) => trainingTier(p) === tier);
+    while (group.length)
+      result.push(...group.splice(Math.floor(Math.random() * group.length), 1));
   }
   return result;
+}
+function trainingTier(p) {
+  if (p.mode === "capture") return p.tier;
+  const count = p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
+  return count <= 5 ? "warmup" : count <= 7 ? "choice" : "busy";
 }
 export function answer(p, input) {
   return Object.keys(p.answers).find((move) =>

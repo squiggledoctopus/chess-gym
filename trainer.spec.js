@@ -185,3 +185,70 @@ for (const pref of ["w", "b", "both"])
     expect(remaining.size).toBe(0);
     await expect(page.locator("#progress")).toHaveText("1 / " + count);
   });
+
+for (const side of ["w", "b"])
+  test("compare captures for " + side, async ({ page }) => {
+    await page.goto("./");
+    if (side === "b") await page.selectOption("#colour", side);
+    const cell = (s) => page.locator('[data-square="' + s + '"]');
+    const play = async (move) => {
+      await cell(move.slice(0, 2)).press("Enter");
+      await cell(move.slice(2)).press("Enter");
+    };
+    const pool = bank.filter((p) => p.side === side && p.mode === "capture");
+    for (let i = 0; i < 10; i++) {
+      const actual = await readBoard(page);
+      const index = pool.findIndex(
+        (p) =>
+          JSON.stringify(expectedBoard(new Chess(p.fen), side)) ===
+          JSON.stringify(actual),
+      );
+      expect(index).toBeGreaterThanOrEqual(0);
+      const [p] = pool.splice(index, 1);
+      expect(p.tier).toBe(i < 2 ? "warmup" : i < 6 ? "choice" : "busy");
+      for (const [move, replies] of Object.entries(p.recaptures)) {
+        const game = new Chess(p.fen);
+        const take = game.move(move),
+          reply = game.move(replies[0]);
+        await play(move);
+        await expect(page.getByRole("status")).toContainText(
+          `their ${names[reply.piece]} on ${reply.from} can take your ${names[take.piece]} back on ${reply.to}`,
+        );
+        expect(await readBoard(page)).toEqual(actual);
+        await page.locator("#retry").press("Enter");
+      }
+      for (const [move, message] of Object.entries(p.answers)) {
+        await play(move);
+        await expect(page.getByRole("status")).toHaveText(
+          "Well spotted! " + message,
+        );
+        await page.locator("#retry").press("Enter");
+      }
+      await page.locator("#next").press("Enter");
+    }
+  });
+test("both kings share a prominent cross distinct from the queen", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const paths = await page.evaluate(async () => {
+    const { pieceSVG } = await import("./pieces.js");
+    return ["K", "k", "Q", "q"].map((piece) => {
+      const el = document.createElement("div");
+      el.innerHTML = pieceSVG(piece);
+      return [...el.querySelectorAll("path")].map((path) =>
+        path.getAttribute("d"),
+      );
+    });
+  });
+  expect(paths[0][0]).toBe(paths[1][0]);
+  for (const [i, piece] of paths.entries()) {
+    if (i < 2) expect(piece[2]).toContain("M24 4V20M15 10.5H33");
+    else expect(piece[0]).not.toBe(paths[0][0]);
+  }
+  for (const colour of ["White", "Black"]) {
+    await expect(
+      page.getByRole("button", { name: new RegExp(colour + " king") }),
+    ).toHaveCount(1);
+  }
+});

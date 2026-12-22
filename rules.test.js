@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { free, mates, verify } from "./rules.js";
+import { free, mates, verify, recaptures } from "./rules.js";
 import { round, answer } from "./trainer.js";
 import bank from "./puzzles.js";
 import histories from "./games.json" with { type: "json" };
@@ -38,7 +38,9 @@ test("stalemate is not mate", () => {
   assert(g.isStalemate());
 });
 test("all mates accepted, incomplete answer set rejected", () => {
-  const p = bank.find((p) => Object.keys(p.answers).length > 1);
+  const p = bank.find(
+    (p) => p.mode === "mate" && Object.keys(p.answers).length > 1,
+  );
   const moves = Object.keys(p.answers);
   for (const move of moves) assert.equal(answer(p, move), move);
   assert(!answer(p, "a1a1"));
@@ -82,3 +84,46 @@ for (const side of ["w", "b"])
       );
     });
   }
+
+test("pinned defender attacks d6 but cannot recapture there", () => {
+  const game = new Chess("4k3/8/3pr3/2B5/8/8/8/K3R3 w - - 0 1");
+  assert(game.isAttacked("d6", "b"));
+  const move = game.moves({ verbose: true }).find((m) => m.lan === "c5d6");
+  assert.deepEqual(recaptures(game, move), []);
+  assert(!free(game).some((m) => m.lan === move.lan));
+});
+test("capture tiers require real choices and verified replies", () => {
+  const warm = bank.find((p) => p.tier === "warmup");
+  assert.throws(() => verify({ ...warm, tier: "choice" }, histories[warm.fen]));
+  const p = bank.find(
+    (p) => p.tier === "choice" && Object.keys(p.answers).length > 1,
+  );
+  const [first, other] = Object.keys(p.answers);
+  const bad = Object.keys(p.recaptures)[0];
+  assert.equal(answer(p, other), other);
+  assert.equal(answer(p, bad), undefined);
+  for (const change of [
+    { tier: "busy" },
+    { answers: { [first]: p.answers[first] } },
+    { answers: { ...p.answers, [bad]: "free" } },
+    { recaptures: { [bad]: ["a1" + bad.slice(2)] } },
+    { recaptures: {} },
+  ])
+    assert.throws(() => verify({ ...p, ...change }, histories[p.fen]));
+});
+for (const side of ["w", "b", "both"])
+  test("ordered capture choices for " + side, () => {
+    for (const mode of ["mixed", "capture"]) {
+      const pool = round(bank, mode, side).filter((p) => p.mode === "capture");
+      const factor = side === "both" ? 2 : 1;
+      assert.deepEqual(
+        pool.map((p) => p.tier),
+        [
+          ...Array(2 * factor).fill("warmup"),
+          ...Array(4 * factor).fill("choice"),
+          ...Array(4 * factor).fill("busy"),
+        ],
+      );
+      assert.equal(new Set(pool.map((p) => p.fen)).size, pool.length);
+    }
+  });

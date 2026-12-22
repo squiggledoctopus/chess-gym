@@ -19,3 +19,14 @@ for (const mode of ["capture", "danger", "mate"]) {
   assert(pool.length >= 20 && new Set(pool.map((p) => p.side)).size === 2);
   console.log(mode, pool.length, "verified");
 }
+for (const side of ["w", "b"]) {
+  const pool = bank.filter((p) => p.mode === "capture" && p.side === side);
+  const count = (tier) => pool.filter((p) => p.tier === tier).length;
+  assert(
+    pool.length >= 10 &&
+      [2, 3].includes(count("warmup")) &&
+      count("choice") >= 4 &&
+      count("busy") >= 3,
+    "incomplete capture progression for " + side,
+  );
+}
