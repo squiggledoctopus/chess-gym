@@ -132,6 +132,15 @@ function choose(sq) {
     return say("Choose one of your " + colour(puzzle.side) + " pieces first.");
   const move = answer(puzzle, danger ? sq : selected + sq);
   if (move) return reveal(move, true);
+  const reply = puzzle.recaptures?.[selected + sq]?.[0];
+  if (reply) {
+    const from = reply.slice(0, 2);
+    const defender = names[position[from].toLowerCase()];
+    const piece = names[position[selected].toLowerCase()];
+    return say(
+      `That capture is legal, but their ${defender} on ${from} can take your ${piece} back on ${sq}. Try another capture.`,
+    );
+  }
   say(
     danger
       ? "That piece isn’t hanging. " + tips.danger

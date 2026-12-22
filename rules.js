@@ -21,6 +21,38 @@ export function free(game) {
     return safe;
   });
 }
+// A geometric guard may be pinned. Only legal replies count as examples.
+export function recaptures(game, move) {
+  game.move(move);
+  const replies = game
+    .moves({ verbose: true })
+    .filter((r) => r.isCapture() && r.to === move.to);
+  game.undo();
+  return replies.map((r) => r.lan).sort();
+}
+
+function verifyChoices(game, p, captures, solutions) {
+  const replies = {};
+  for (const move of captures) {
+    if (solutions.some((s) => s.lan === move.lan)) continue;
+    const legal = recaptures(game, move);
+    assert(
+      legal.length && legal.every((r) => r.length === 4),
+      "expected an ordinary legal recapture",
+    );
+    replies[move.lan] = legal;
+  }
+  assert.deepEqual(p.recaptures, replies);
+  if (captures.length === 1) assert.equal(p.tier, "warmup");
+  else {
+    assert(Object.keys(replies).length, "missing defended choice");
+    assert.equal(
+      p.tier,
+      game.board().flat().filter(Boolean).length < 8 ? "choice" : "busy",
+    );
+  }
+}
+
 export function verify(p, history) {
   const game = new Chess();
   for (const u of history.split(" ")) {
@@ -48,7 +80,9 @@ export function verify(p, history) {
   assert(solutions.length, "no solution");
   if (p.mode !== "mate") {
     assert.equal(wins.length, 0);
-    assert.equal(moves.filter((m) => m.isCapture()).length, 1);
+    const captures = moves.filter((m) => m.isCapture());
+    if (danger) assert.equal(captures.length, 1);
+    else verifyChoices(game, p, captures, solutions);
   }
   assert.deepEqual(
     Object.keys(p.answers).sort(),

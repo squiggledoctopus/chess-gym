@@ -23,9 +23,21 @@ With Chromium already installed, skip the browser installation and run `CHROMIUM
 
 In Chromium at 320px and 1280px, I compared both colours of all six piece types on light and dark squares. White pieces have a white interior and outlined base. Black pieces have a solid base with a contrasting band. I also checked the Black-to-move capture with the white king on e5 at 320px. No physical Android device was available. Playwright blocks analytics and compares rendered boards and demonstrated moves with chess.js across full Mixed rounds.
 
+### King artwork for issue #5
+
+In Chromium at 320px, 390px and 1280px, I compared White and Black kings side by side with queens on both square colours. Both kings share a wide cross above the crown, with a white inset on Black. The queens have pointed crowns. No physical phone was available.
+
 ## Puzzle bank
 
-The 60 original positions were selected from offline simulated games using the Python chess package (legal moves with a preference for captures). Each mode has 10 positions per learner colour. Practice starts with White. Choose Play Black to keep Black at the bottom, or Both to allow the board to rotate between puzzles. Mixed combines exercise types while respecting this preference. Changing either selector starts a fresh round. One colour gives 10 puzzles per exercise or 30 in Mixed. Both doubles those counts. In danger exercises the opponent moves next. Positions shuffle without replacement within tiers of up to five, six to seven, then eight or more pieces. Piece count approximates visual complexity. Progress resets on reload.
+The 60 original positions were selected from offline simulated games using the Python chess package (legal moves with a preference for captures). Each mode has 10 positions per learner colour. Practice starts with White. Choose Play Black to keep Black at the bottom, or Both to allow the board to rotate between puzzles. Mixed combines exercise types while respecting this preference. Changing either selector starts a fresh round. One colour gives 10 puzzles per exercise or 30 in Mixed. Both doubles those counts. In danger exercises the opponent moves next. Positions shuffle without replacement within each tier. Danger and mate retain their original groups of up to five, six to seven, then eight or more pieces. Progress resets on reload.
+
+Spot the capture progresses in three stages per colour, including when interleaved with other exercises in Mixed.
+
+1. Two warmups offer one legal capture each.
+2. Four choices on boards with fewer than eight pieces ask you to compare targets.
+3. Four busier choices use at least eight pieces.
+
+Every choice offers at least one free capture and at least one legal capture the opponent can take back. Try a defended target to see which piece could take yours back. A trade can be a good chess move even though it fails this exercise. All qualifying free captures count.
 
 Each record in `puzzles.js` contains:
 
@@ -34,8 +46,10 @@ Each record in `puzzles.js` contains:
 - `fen` — full position, including the opponent's turn for danger.
 - `answers` — every accepted move in coordinate notation (e.g. `h5g6`) mapped to its explanation. Danger matches the destination. Mate accepts every mating move.
 
-Add the corresponding space-separated move history from the standard starting position to `games.json`, keyed by FEN. Run validation before publishing. The browser only needs the verified answers.
+Capture records also include a validated `tier` (`warmup`, `choice` or `busy`) and `recaptures`. This map pairs each non-free capture with every legal immediate recapture on its destination, sorted by coordinate notation. The board uses the first verified reply and the original position to name the defender and both squares. The validator rejects distractors with only a pinned or otherwise illegal reply.
+
+Add the corresponding space-separated move history from the standard starting position to `games.json`, keyed by FEN. Run validation before publishing. The browser uses the verified answers and replies without loading the game histories.
 
 The validator uses [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 from npm (BSD-2-Clause, development only). It replays each game, checks the exact FEN, turn, distinct board, mode and nonterminal state, then independently computes legal solutions and verifies the explanation text against each move. The bank excludes starting checks and positions offering immediate promotions, castling or en passant.
 
-A free capture takes an undefended piece with no legal immediate recapture on that square. Even pinned defenders count as guards here. To keep examples clear, capture and danger positions have just one legal capture and no mate in one for the mover. The capture must leave play ongoing, without giving check or allowing any immediate capture, promotion or check (including mate). This short screen cannot guarantee best play or rule out deeper tactics. Mate puzzles require actual checkmate and exclude stalemate.
+A free capture takes an undefended piece with no legal immediate recapture on that square. Even pinned defenders count as guards here. Danger positions still require exactly one legal capture. Neither capture nor danger allows a mate in one for the mover. Each free capture must leave play ongoing, without giving check or allowing any immediate capture, promotion or check (including mate). This short screen cannot guarantee best play or rule out deeper tactics. Mate puzzles require actual checkmate and exclude stalemate.
