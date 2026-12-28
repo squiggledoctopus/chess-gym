@@ -11,6 +11,10 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route(beacon, (route) => route.abort("blockedbyclient"));
 });
+async function start(page, mode = "capture") {
+  await page.locator('[data-mode="' + mode + '"]').click();
+  await expect(page.locator("#progress")).toHaveText("Exercise 1 of 10");
+}
 for (const width of [320, 390, 1280]) {
   test.describe(String(width), () => {
     test.use({ viewport: { width, height: 800 }, hasTouch: width < 500 });
@@ -33,7 +37,7 @@ for (const width of [320, 390, 1280]) {
         "consequence",
         "mixed",
       ]) {
-        await page.selectOption("#mode", mode);
+        await start(page, mode);
         const seen = new Set();
         for (let n = 0; n < 10; n++) {
           const side = (await page.locator("#side").innerText()).includes(
@@ -135,12 +139,15 @@ for (const width of [320, 390, 1280]) {
           if (seen.size === 2) break;
         }
         expect(seen.size).toBe(2);
+        await page.click("#back");
+        await expect(page.locator("#colour")).toHaveValue("both");
       }
     });
   });
 }
 test("keyboard navigation and selection", async ({ page }) => {
   await page.goto("./");
+  await start(page);
   const first = page.locator("#board button").first();
   await first.focus();
   await page.keyboard.press("ArrowRight");
@@ -198,13 +205,15 @@ for (const pref of ["w", "b", "both"])
     await page.goto("./");
     await expect(page.locator("#colour")).toHaveValue("w");
     if (pref !== "w") await page.selectOption("#colour", pref);
+    await start(page);
     const count = 10;
     await expect(page.locator("#progress")).toHaveText(
       "Exercise 1 of " + count,
     );
     await page.click("#next");
     await expect(page.locator("#progress")).toHaveText("Exercise 2 of 10");
-    await page.selectOption("#mode", "mixed");
+    await page.click("#back");
+    await start(page, "mixed");
     const remaining = new Set(
       bank.filter((p) => pref === "both" || p.side === pref),
     );
@@ -226,9 +235,7 @@ for (const pref of ["w", "b", "both"])
       );
       const [move, explanation] = Object.entries(puzzle.answers)[0];
       if (puzzle.proposal) {
-        await expect(page.locator("#title")).toHaveText(
-          "What's wrong with this move?",
-        );
+        await expect(page.locator("#title")).toHaveText("Blunder check");
         await expect(page.locator("#prompt")).toHaveText(intention(puzzle));
         game.move(puzzle.proposal);
         await page.locator("#after").press("Enter");
@@ -270,6 +277,7 @@ for (const side of ["w", "b"])
   test("compare captures for " + side, async ({ page }) => {
     await page.goto("./");
     if (side === "b") await page.selectOption("#colour", side);
+    await start(page);
     const cell = (s) => page.locator('[data-square="' + s + '"]');
     const play = async (move) => {
       await cell(move.slice(0, 2)).press("Enter");
@@ -311,6 +319,7 @@ test("both kings share a prominent cross distinct from the queen", async ({
   page,
 }) => {
   await page.goto("./");
+  await start(page);
   const paths = await page.evaluate(async () => {
     const { pieceSVG } = await import("./pieces.js");
     return ["K", "k", "Q", "q"].map((piece) => {
@@ -339,10 +348,12 @@ test("changing colour starts a new round using only the static bank", async ({
   const paths = [];
   page.on("request", (request) => paths.push(new URL(request.url()).pathname));
   await page.goto("./");
-  await page.selectOption("#mode", "consequence");
+  await start(page, "consequence");
   await page.click("#next");
   await expect(page.locator("#progress")).toHaveText("Exercise 2 of 10");
+  await page.click("#back");
   await page.selectOption("#colour", "b");
+  await start(page, "consequence");
   await expect(page.locator("#progress")).toHaveText("Exercise 1 of 10");
   await expect(page.locator("#board button").first()).toHaveAttribute(
     "data-square",
@@ -365,6 +376,7 @@ for (const width of [320, 390, 1280]) {
   test(`study and finish a partial workout at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("./");
+    await start(page);
     const press = (id) => page.locator("#" + id).press("Enter");
     await press("hint");
     const from = await page
@@ -403,11 +415,14 @@ test("empty workout encourages practice and settings remain usable", async ({
   page,
 }) => {
   await page.goto("./");
+  await start(page);
   for (let i = 0; i < 10; i++) await page.locator("#next").press("Enter");
   await expect(page.locator("#practice")).toHaveText(
     "Ready when you are. Try a hint or explore an answer next time.",
   );
+  await page.click("#different");
   await page.selectOption("#colour", "b");
+  await start(page, "mate");
   await expect(page.locator("#summary")).toBeHidden();
   await expect(page.locator("#progress")).toHaveText("Exercise 1 of 10");
   await expect(page.locator("#board button").first()).toHaveAttribute(
@@ -415,3 +430,80 @@ test("empty workout encourages practice and settings remain usable", async ({
     "h1",
   );
 });
+
+test("menu remembers colour across abandoned and completed workouts", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.locator("#train")).toBeHidden();
+  await expect(page.locator("#choices button")).toHaveCount(5);
+  await expect(page.getByLabel("Practice colour")).toHaveValue("w");
+  await page.selectOption("#colour", "b");
+  for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
+    await start(page, mode);
+    await expect(page.locator("#side")).toHaveText("You: Black");
+    const p = identify(bank, await readBoard(page), "b");
+    if (mode !== "mixed") expect(p.mode).toBe(mode);
+    await page.click("#show");
+    if (mode === "mixed") break;
+    await page.click("#back");
+    await expect(page.locator("#welcome")).toBeFocused();
+  }
+  for (let i = 0; i < 10; i++) await page.locator("#next").press("Enter");
+  await expect(page.locator("#practice")).toContainText("1 rep practised");
+  await page.click("#different");
+  await expect(page.locator("#colour")).toHaveValue("b");
+  await start(page, "mate");
+  for (let i = 0; i < 10; i++) await page.locator("#next").press("Enter");
+  await expect(page.locator("#practice")).toContainText("Ready when you are");
+});
+
+for (const [width, height] of [
+  [320, 560],
+  [360, 800],
+  [390, 780],
+  [1280, 850],
+]) {
+  test(`reachable actions and square board at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("./");
+    if (width === 320)
+      await page.addStyleTag({ content: "html{font-size:150%}" });
+    const fits = async () => {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      expect(
+        await page
+          .locator("#scroll")
+          .evaluate((e) => e.scrollWidth <= e.clientWidth),
+      ).toBe(true);
+      const box = await page.locator("#board").boundingBox();
+      expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+      for (const id of ["retry", "hint", "show", "next"]) {
+        const button = page.locator("#" + id);
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+    };
+    await start(page, "consequence");
+    for (let i = 0; i < 9; i++) await page.locator("#next").press("Enter");
+    await page.click("#after");
+    await page.click("#show");
+    await expect(page.locator("#turn")).toBeEmpty();
+    await fits();
+    await expect(page.locator("#feedback")).toBeInViewport();
+    await page.click("#next");
+    await page.click("#different");
+    await start(page);
+    expect(await page.locator("#scroll").evaluate((e) => e.scrollTop)).toBe(0);
+    const puzzle = identify(bank, await readBoard(page), "w");
+    const move = Object.keys(puzzle.answers)[0];
+    for (const sq of [move.slice(0, 2), move.slice(2)])
+      await page.click('[data-square="' + sq + '"]');
+    await expect(page.getByRole("status")).toContainText("Well spotted");
+    await fits();
+  });
+}

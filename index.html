@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
   <title>Chess Gym · Squiggledoctopus</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
-  <header>
+  <header id="brand">
     <svg id="squiggly" viewBox="0 0 64 58" width="56" aria-hidden="true">
       <path
         stroke="#e8654e"
@@ -27,60 +30,109 @@
       <small>Squiggledoctopus</small>
       <h1>Chess Gym</h1>
     </div>
-    <label
-      >Practice
-      <select id="mode">
-        <option value="capture">Spot the capture</option>
-        <option value="danger">Spot the danger</option>
-        <option value="mate">Checkmate in one</option>
-        <option value="consequence">What's wrong with this move?</option>
-        <option value="mixed">Mixed</option>
-      </select></label
-    >
   </header>
   <main>
-    <section>
-      <div class="turn">
+    <section id="menu" aria-labelledby="welcome">
+      <h2 id="welcome" tabindex="-1">What shall we train today?</h2>
+      <p>Ten exercises at your own pace.</p>
+      <label
+        >Play as
         <select id="colour" aria-label="Practice colour">
-          <option value="w">Play White</option>
-          <option value="b">Play Black</option>
-          <option value="both">Both ↕</option>
-        </select>
-        <strong id="side"></strong><span id="turn"></span>
-      </div>
-      <div
-        id="board"
-        role="group"
-        aria-label="Chessboard. Use arrow keys to navigate, Enter or Space to choose."
-      ></div>
-    </section>
-    <article>
-      <small id="progress"></small>
-      <h2 id="title"></h2>
-      <p id="prompt"></p>
-      <div
-        id="preview"
-        role="group"
-        aria-label="Compare the proposed move"
-        hidden
+          <option value="w">White</option>
+          <option value="b">Black</option>
+          <option value="both">Both</option>
+        </select></label
       >
-        <button id="before">Before</button>
-        <button id="after">After</button>
+      <div id="choices">
+        <button data-mode="capture">
+          <svg aria-hidden="true" viewBox="0 0 32 28">
+            <path
+              d="M4 13h5m14 0h5M16 1v5m0 14v5 M16 4a9 9 0 1 0 .01 0 M16 10a3 3 0 1 0 .01 0"
+            /></svg
+          ><span
+            ><strong>Spot the capture</strong>Find pieces you can safely
+            take.</span
+          ><span aria-hidden="true">›</span></button
+        ><button data-mode="danger">
+          <svg aria-hidden="true" viewBox="0 0 32 28">
+            <path d="M16 2 5 6v7q0 9 11 14 11-5 11-14V6Z M11 14l4 4 7-8" /></svg
+          ><span><strong>Spot the danger</strong>Keep your pieces safe.</span
+          ><span aria-hidden="true">›</span></button
+        ><button data-mode="mate">
+          <svg aria-hidden="true" viewBox="0 0 32 28">
+            <path
+              d="M16 1v8m-4-5h8M9 20 5 12q-1-8 11-2 12-6 11 2l-4 8ZM9 20l-2 5h18l-2-5"
+            /></svg
+          ><span
+            ><strong>Checkmate in one</strong>Learn to finish the game.</span
+          ><span aria-hidden="true">›</span></button
+        ><button data-mode="consequence">
+          <svg aria-hidden="true" viewBox="0 0 32 28">
+            <path d="M13 3a9 9 0 1 0 .01 0M20 19l7 7M13 8v5m0 3v.2" /></svg
+          ><span
+            ><strong>Blunder check</strong>Predict what could go wrong.</span
+          ><span aria-hidden="true">›</span></button
+        ><button data-mode="mixed">
+          <svg aria-hidden="true" viewBox="0 0 32 28">
+            <path
+              d="M3 7h4c8 0 9 14 16 14h5m-4-4 4 4-4 4M3 21h4q3 0 6-4m6-7q2-3 5-3h4m-4-4 4 4-4 4"
+            /></svg
+          ><span><strong>Mixed workout</strong>A little bit of everything.</span
+          ><span aria-hidden="true">›</span>
+        </button>
       </div>
-      <div id="feedback" role="status"></div>
+    </section>
+    <section id="train" hidden aria-labelledby="workout">
+      <div id="scroll">
+        <div id="top">
+          <button
+            id="back"
+            aria-label="Workouts — leave this workout and choose another"
+          >
+            ‹ Workouts
+          </button>
+          <h2 id="workout"></h2>
+          <small id="progress" aria-live="polite"
+            ><span>Exercise </span><strong id="step"></strong
+          ></small>
+        </div>
+        <div class="turn">
+          <strong id="side"></strong><span id="turn"></span>
+        </div>
+        <div
+          id="board"
+          role="group"
+          aria-label="Chessboard. Use arrow keys to navigate, Enter or Space to choose."
+        ></div>
+        <article>
+          <h2 id="title"></h2>
+          <p id="prompt"></p>
+          <div
+            id="preview"
+            role="group"
+            aria-label="Compare the proposed move"
+            hidden
+          >
+            <button id="before">Before</button>
+            <button id="after">After</button>
+          </div>
+          <div id="feedback" role="status"></div>
+        </article>
+      </div>
       <nav aria-label="Practice controls">
         <button id="retry">Retry</button><button id="hint">Hint</button
         ><button id="show">Show answer</button>
-        <button id="next">Next puzzle &nbsp; →</button>
+        <button id="next">Next exercise →</button>
       </nav>
-    </article>
+    </section>
     <section id="summary" hidden aria-labelledby="done">
       <svg viewBox="0 0 64 58" aria-hidden="true"><use href="#squiggly" /></svg>
       <h2 id="done" tabindex="-1" aria-describedby="practice">
         Workout complete!
       </h2>
       <p id="practice"></p>
-      <button id="again">Another workout</button>
+      <button id="again">Another workout</button
+      ><button id="different">Choose a different workout</button>
     </section>
   </main>
   <script type="module" src="./app.js"></script>

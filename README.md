@@ -1,14 +1,20 @@
 # Chess Gym
 
-A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spot the danger, Checkmate in one, What’s wrong with this move? or Mixed. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
+A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spot the danger, Checkmate in one, Blunder check or Mixed workout. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
 
 See [Architecture](ARCHITECTURE.md) for the module map, a worked example and guidance on where to make changes.
 
 ## Workouts
 
-Each workout has ten exercises. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next puzzle. A hint or an unanswered skip on its own earns no rep.
+Choose **White**, **Black** or **Both** on the menu, then tap a workout to start. White is the default. **Workouts** takes you back to the menu and discards the unfinished workout. Your colour choice lasts for this visit.
 
-Take as long as you like on exercise ten. Choose **Finish workout** to see how many reps you practised. **Another workout** samples ten more exercises with the same settings. Changing either selector starts fresh, even mid-workout. Progress lives only in memory.
+Each workout has ten exercises. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next exercise. A hint or an unanswered skip on its own earns no rep.
+
+Take as long as you like on exercise ten. Choose **Finish workout** to see how many reps you practised. **Another workout** samples ten more exercises with the same settings. **Choose a different workout** returns to the menu with your colour preference intact. Progress lives only in memory.
+
+On phones, the action buttons sit below a scrollable board and instructions. On short screens or with enlarged text, scroll that area to review the full position and feedback. On wider screens the instructions sit beside the board. Blunder check is the display name for the existing `consequence` exercise.
+
+[Menu](docs/journey/390menu.png) · [Blunder check](docs/journey/390before.png) · [Try again](docs/journey/390wrong.png) · [Solution](docs/journey/390right.png) · [Summary](docs/journey/390done.png) · [Desktop](docs/journey/1280reply.png)
 
 ## Run locally
 
@@ -81,11 +87,11 @@ The snapshot’s `reps` counts distinct exercises solved or revealed in this wor
 
 The bank contains **400 verified puzzles** from simulated games and hand-crafted lines. Each of the four modes has 50 positions for White and 50 for Black. Mixed draws from these same positions. All 80 earlier exercises and histories are preserved.
 
-Every round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Changing either selector, choosing Another workout or reloading starts a fresh random sample. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
+Every round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Starting any workout samples a fresh round. Reloading returns to the menu. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
 
 - **Mixed** starts with one warmup per mode, adds an intermediate exercise from two randomly chosen modes and ends with a busier example per mode. Each mode appears two or three times. The final proposed move can come from an opening.
 - **Spot the danger** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.
-- **What’s wrong with this move?** draws one sparse, two intermediate and two busier examples, then five full opening boards. Every standalone round covers all three causes. The sampler prefers different proposed moves when possible.
+- **Blunder check** draws one sparse, two intermediate and two busier examples, then five full opening boards. Every standalone round covers all three causes. The sampler prefers different proposed moves when possible.
 - **Spot the capture** follows the three stages below. Mixed keeps their order with fewer examples.
 
 1. Two warmups offer one legal capture each.
@@ -113,7 +119,7 @@ The validator uses [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 from npm
 
 A free capture takes an undefended piece with no legal immediate recapture on that square. Even pinned defenders count as guards here. Danger positions still require exactly one legal capture. Neither capture nor danger allows a mate in one for the mover. Each free capture must leave play ongoing, without giving check or allowing any immediate capture, promotion or check (including mate). This short screen cannot guarantee best play or rule out deeper tactics. Mate puzzles require actual checkmate and exclude stalemate.
 
-## What’s wrong with this move?
+## Blunder check
 
 Predict what might go wrong with the highlighted move. Tap **After** to see it played, then choose the friendly piece the opponent can take for free. **Before** and **After** compare the positions without advancing the round. Hint opens the preview with a clue. Show answer demonstrates a reply, and Retry restores the original position.
 
