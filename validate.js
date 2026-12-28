@@ -2,11 +2,21 @@ import assert from "node:assert/strict";
 import bank from "./puzzles.js";
 import histories from "./games.json" with { type: "json" };
 import { verify } from "./rules.js";
+import { variants } from "./tools/diversity.js";
+
 const seen = new Set();
+assert.deepEqual(
+  Object.keys(histories).sort(),
+  bank.map((p) => p.fen).sort(),
+  "history index",
+);
 for (const p of bank) {
-  const board = p.fen.split(" ")[0];
-  assert(!seen.has(board), "duplicate board");
-  seen.add(board);
+  const placements = variants(p.fen);
+  assert(
+    !placements.some((key) => seen.has(key)),
+    "duplicate or reflected board: " + p.fen,
+  );
+  seen.add(placements[0]);
   try {
     verify(p, histories[p.fen]);
   } catch (e) {
@@ -14,25 +24,60 @@ for (const p of bank) {
     throw e;
   }
 }
-for (const mode of ["capture", "danger", "mate", "consequence"]) {
-  const pool = bank.filter((p) => p.mode === mode);
-  assert(pool.length >= 20 && new Set(pool.map((p) => p.side)).size === 2);
-  console.log(mode, pool.length, "verified");
-}
-for (const side of ["w", "b"]) {
-  const lessons = bank.filter(
-    (p) => p.mode === "consequence" && p.side === side,
-  );
-  assert(
-    lessons.length >= 10 && new Set(lessons.map((p) => p.cause)).size === 3,
-  );
-  const pool = bank.filter((p) => p.mode === "capture" && p.side === side);
-  const count = (tier) => pool.filter((p) => p.tier === tier).length;
-  assert(
-    pool.length >= 10 &&
-      [2, 3].includes(count("warmup")) &&
-      count("choice") >= 4 &&
-      count("busy") >= 3,
-    "incomplete capture progression for " + side,
-  );
+
+// Minimum pools per learner colour. Derive density from the verified FEN;
+// the capture tier was independently checked against all legal captures.
+const minimums = {
+  capture: [10, 20, 20],
+  danger: [10, 14, 16],
+  mate: [10, 14, 16],
+  consequence: [5, 7, 10, 25],
+};
+for (const [mode, minimum] of Object.entries(minimums)) {
+  for (const side of ["w", "b"]) {
+    const pool = bank.filter((p) => p.mode === mode && p.side === side);
+    const label = mode + " " + side;
+    assert(pool.length >= 50, label + " needs at least 50 puzzles");
+    const counts = minimum.map(() => 0);
+    for (const p of pool) {
+      const n = p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
+      const tier =
+        mode === "capture"
+          ? ["warmup", "choice", "busy"].indexOf(p.tier)
+          : n <= 5
+            ? 0
+            : n <= 7
+              ? 1
+              : mode === "consequence" && n === 32
+                ? 3
+                : 2;
+      counts[tier]++;
+    }
+    assert(
+      minimum.every((n, i) => counts[i] >= n),
+      label + " insufficient tier coverage " + counts,
+    );
+    if (mode === "consequence") {
+      for (const cause of ["guard", "line", "unsafe"]) {
+        assert(
+          pool.filter((p) => p.cause === cause).length >= 3,
+          label + " missing " + cause,
+        );
+        assert(
+          pool.some(
+            (p) =>
+              p.cause === cause &&
+              p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length === 32,
+          ),
+          label + " missing opening " + cause,
+        );
+      }
+      for (const kind of ["attack", "bishop", "passed", "centre"])
+        assert(
+          pool.some((p) => p.plan.kind === kind),
+          label + " missing " + kind,
+        );
+    }
+    console.log(label, pool.length, "verified, tiers", counts.join("/"));
+  }
 }

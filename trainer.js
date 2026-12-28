@@ -15,25 +15,73 @@ export function squares(fen) {
     [...rows].map((p, i) => ["abcdefgh"[i % 8] + (8 - Math.floor(i / 8)), p]),
   );
 }
-export function round(bank, mode, side = "both") {
-  const pool = bank.filter(
-    (p) =>
-      (mode === "mixed" || p.mode === mode) &&
-      (side === "both" || p.side === side),
-  );
+function shuffled(items, random) {
+  const copy = items.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function schedule(mode, random) {
+  const slots = [];
+  function add(mode, tier, count = 1, cause) {
+    for (let i = 0; i < count; i++) slots.push({ mode, tier, cause });
+  }
+  if (mode === "mixed") {
+    const modes = ["capture", "danger", "mate", "consequence"];
+    for (const m of shuffled(modes, random)) add(m, "warmup");
+    for (const m of shuffled(modes, random).slice(0, 2)) add(m, "choice");
+    for (const m of shuffled(modes, random)) {
+      add(m, m === "consequence" && random() < 0.5 ? "opening" : "busy");
+    }
+  } else if (mode === "consequence") {
+    add(mode, "warmup");
+    add(mode, "choice", 2);
+    add(mode, "busy", 2);
+    // Reserve each cause before drawing freely from the remaining openings.
+    for (const cause of shuffled(["unsafe", "line", "guard"], random))
+      add(mode, "opening", 1, cause);
+    add(mode, "opening", 2);
+  } else {
+    add(mode, "warmup", 2);
+    add(mode, "choice", 4);
+    add(mode, "busy", 4);
+  }
+  return slots;
+}
+
+export function round(bank, mode, side = "both", random = Math.random) {
+  const colours = side === "both" ? shuffled(["w", "b"], random) : [side];
   const result = [];
-  for (const tier of ["warmup", "choice", "busy", "opening"]) {
-    const group = pool.filter((p) => trainingTier(p, mode) === tier);
-    while (group.length)
-      result.push(...group.splice(Math.floor(Math.random() * group.length), 1));
+  for (const slot of schedule(mode, random)) {
+    const colour = colours[result.length % colours.length];
+    const pool = bank.filter(
+      (p) =>
+        p.mode === slot.mode &&
+        p.side === colour &&
+        trainingTier(p) === slot.tier &&
+        (!slot.cause || slot.cause === p.cause) &&
+        !result.includes(p),
+    );
+    if (!pool.length)
+      throw Error("Insufficient puzzles for " + slot.mode + " " + slot.tier);
+    const fresh =
+      slot.mode === "consequence"
+        ? pool.filter(
+            (p) => !result.some((other) => other.proposal === p.proposal),
+          )
+        : pool;
+    const choices = fresh.length ? fresh : pool;
+    result.push(choices[Math.floor(random() * choices.length)]);
   }
   return result;
 }
-function trainingTier(p, mode) {
+function trainingTier(p) {
   if (p.mode === "capture") return p.tier;
   const count = p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
-  // Keep Mixed interleaved rather than ending with only this exercise.
-  if (mode === "consequence" && count === 32) return "opening";
+  if (p.mode === "consequence" && count === 32) return "opening";
   return count <= 5 ? "warmup" : count <= 7 ? "choice" : "busy";
 }
 export function answer(p, input) {
@@ -52,6 +100,12 @@ export function intention(p) {
   const piece = (sq) => names[board[sq].toLowerCase()];
   const start = `You could move your ${piece(from)} from ${from} to ${to}`;
   switch (p.plan.kind) {
+    case "escape":
+      return `${start} to get it out of attack.`;
+    case "centralise":
+      return `${start} to control more squares from the centre.`;
+    case "develop":
+      return `${start} to bring it into play near the centre.`;
     case "passed":
       return `${start}, one step closer to promotion.`;
     case "centre":

@@ -52,15 +52,67 @@ test("all mates accepted, incomplete answer set rejected", () => {
     ),
   );
 });
-for (const mode of ["capture", "danger", "mate", "consequence", "mixed"])
-  test(mode + " round without repeats", () => {
-    const pool = round(bank, mode);
-    assert.deepEqual(
-      new Set(pool),
-      new Set(bank.filter((p) => mode === "mixed" || p.mode === mode)),
-    );
-    assert.equal(pool.length, new Set(pool).size);
-  });
+function seeded(seed) {
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+}
+function level(p) {
+  if (p.mode === "capture") return ["warmup", "choice", "busy"].indexOf(p.tier);
+  const pieces = p.fen.split(" ")[0].match(/[a-z]/gi).length;
+  return pieces <= 5
+    ? 0
+    : pieces <= 7
+      ? 1
+      : pieces === 32 && p.mode === "consequence"
+        ? 3
+        : 2;
+}
+
+const modes = ["capture", "danger", "mate", "consequence"];
+for (const mode of [...modes, "mixed"]) {
+  for (const side of ["w", "b", "both"]) {
+    test(mode + " seeded rounds for " + side, () => {
+      const sample = (seed) => round(bank, mode, side, seeded(seed));
+      const selection = (seed) => new Set(sample(seed).map((p) => p.fen));
+      assert.deepEqual(sample(11), sample(11));
+      assert.notDeepEqual(selection(11), selection(99));
+      for (const seed of [1, 11, 45, 99, 12458, 90671]) {
+        const pool = sample(seed);
+        assert.equal(pool.length, 10);
+        assert.equal(new Set(pool.map((p) => p.fen)).size, 10);
+        assert(
+          pool.every(
+            (p) => bank.includes(p) && (mode === "mixed" || p.mode === mode),
+          ),
+        );
+        assert.equal(
+          pool.filter((p) => p.side === "w").length,
+          side === "both" ? 5 : side === "w" ? 10 : 0,
+        );
+        const levels = pool.map(level);
+        if (mode === "mixed") {
+          for (const m of modes) {
+            const group = pool.filter((p) => p.mode === m);
+            assert([2, 3].includes(group.length));
+            assert.equal(level(group[0]), 0);
+            assert(level(group.at(-1)) >= 2);
+          }
+          assert.deepEqual(
+            levels.map((n) => Math.min(n, 2)),
+            [0, 0, 0, 0, 1, 1, 2, 2, 2, 2],
+          );
+        } else if (mode === "consequence") {
+          assert.deepEqual(levels, [0, 1, 1, 2, 2, 3, 3, 3, 3, 3]);
+          assert.deepEqual(
+            new Set(pool.map((p) => p.cause)),
+            new Set(["unsafe", "guard", "line"]),
+          );
+        } else {
+          assert.deepEqual(levels, [0, 0, 1, 1, 1, 1, 2, 2, 2, 2]);
+        }
+      }
+    });
+  }
+}
 test("a wrong piece or move cannot solve a puzzle", () => {
   for (const p of bank) {
     const wrong =
@@ -70,22 +122,6 @@ test("a wrong piece or move cannot solve a puzzle", () => {
     assert.equal(answer(p, wrong), undefined);
   }
 });
-for (const side of ["w", "b"])
-  for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
-    test(mode + " filters " + side, () => {
-      const pool = round(bank, mode, side);
-      assert.equal(pool.length, mode === "mixed" ? 40 : 10);
-      assert.deepEqual(
-        new Set(pool),
-        new Set(
-          bank.filter(
-            (p) => p.side === side && (mode === "mixed" || p.mode === mode),
-          ),
-        ),
-      );
-    });
-  }
-
 test("pinned defender attacks d6 but cannot recapture there", () => {
   const game = new Chess("4k3/8/3pr3/2B5/8/8/8/K3R3 w - - 0 1");
   assert(game.isAttacked("d6", "b"));
@@ -112,23 +148,6 @@ test("capture tiers require real choices and verified replies", () => {
   ])
     assert.throws(() => verify({ ...p, ...change }, histories[p.fen]));
 });
-for (const side of ["w", "b", "both"])
-  test("ordered capture choices for " + side, () => {
-    for (const mode of ["mixed", "capture"]) {
-      const pool = round(bank, mode, side).filter((p) => p.mode === "capture");
-      const factor = side === "both" ? 2 : 1;
-      assert.deepEqual(
-        pool.map((p) => p.tier),
-        [
-          ...Array(2 * factor).fill("warmup"),
-          ...Array(4 * factor).fill("choice"),
-          ...Array(4 * factor).fill("busy"),
-        ],
-      );
-      assert.equal(new Set(pool.map((p) => p.fen)).size, pool.length);
-    }
-  });
-
 const lessons = bank.filter((p) => p.mode === "consequence");
 test("both colours progress through sparse, intermediate and busy lessons", () => {
   for (const side of ["w", "b", "both"]) {
@@ -221,6 +240,9 @@ test("a tempting idea must be true before it can be shown", () => {
     { kind: "passed" },
     { kind: "centre" },
     { kind: "bishop" },
+    { kind: "escape" },
+    { kind: "develop" },
+    { kind: "centralise" },
     { kind: "unknown" },
   ])
     assert.throws(() => verify({ ...fork, plan }, histories[fork.fen]));
@@ -228,19 +250,43 @@ test("a tempting idea must be true before it can be shown", () => {
 test("both colours include realistic opening choices and several different plans", () => {
   for (const side of ["w", "b"]) {
     const pool = lessons.filter((p) => p.side === side);
-    assert.equal(
-      pool.filter(
-        (p) => new Chess(p.fen).board().flat().filter(Boolean).length === 32,
-      ).length,
-      5,
+    const openings = pool.filter(
+      (p) => new Chess(p.fen).board().flat().filter(Boolean).length === 32,
     );
-    assert.deepEqual(
-      new Set(pool.map((p) => p.plan.kind)),
-      new Set(["attack", "centre", "bishop", "passed"]),
-    );
+    assert(openings.length >= 25);
+    for (const kind of [
+      "attack",
+      "centre",
+      "bishop",
+      "passed",
+      "develop",
+      "escape",
+      "centralise",
+    ]) {
+      assert(pool.some((p) => p.plan.kind === kind));
+    }
     for (const p of pool) {
       assert.match(intention(p), /from [a-h][1-8] to [a-h][1-8]/);
       assert(!intention(p).includes("undefined"));
     }
   }
+});
+
+test("a black knight on b1 cannot develop from its home square", () => {
+  const { game, p } = fixture("8/5k1p/8/8/4P3/3K4/8/1n6 b - - 1 36", "b1c3");
+  const context = preview(game, p);
+  const replies = free(game);
+  assert.deepEqual(
+    replies.map((m) => m.lan),
+    ["d3c3"],
+  );
+  assert.throws(
+    () =>
+      verifyConsequence(
+        context,
+        { ...p, plan: { kind: "develop" }, cause: "unsafe" },
+        replies,
+      ),
+    /home square/,
+  );
 });
