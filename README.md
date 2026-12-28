@@ -29,9 +29,14 @@ In Chromium at 320px, 390px and 1280px, I compared White and Black kings side by
 
 ## Puzzle bank
 
-The 80 original positions come from simulated legal games and hand-crafted opening lines, verified offline. Each mode has 10 positions per learner colour. Practice starts with White. Choose Play Black to keep Black at the bottom, or Both to allow the board to rotate between puzzles. Mixed combines exercise types while respecting this preference. Changing either selector starts a fresh round. One colour gives 10 puzzles per exercise or 40 in Mixed. Both doubles those counts. In danger exercises the opponent moves next. Positions shuffle without replacement within each tier. Danger, mate and Mixed group these exercises by piece count (up to five, six to seven, then eight or more). The standalone proposed-move exercise saves full opening boards for the final tier. Progress resets on reload.
+The bank contains **400 verified puzzles** from simulated games and hand-crafted lines. Each of the four modes has 50 positions for White and 50 for Black. Mixed draws from these same positions. All 80 earlier exercises and histories are preserved.
 
-Spot the capture progresses in three stages per colour, including when interleaved with other exercises in Mixed.
+Every round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Changing either selector, advancing past puzzle ten or reloading starts a fresh random sample. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
+
+- **Mixed** starts with one warmup per mode, adds an intermediate exercise from two randomly chosen modes and ends with a busier example per mode. Each mode appears two or three times. The final proposed move can come from an opening.
+- **Spot the danger** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.
+- **What’s wrong with this move?** draws one sparse, two intermediate and two busier examples, then five full opening boards. Every standalone round covers all three causes. The sampler prefers different proposed moves when possible.
+- **Spot the capture** follows the three stages below. Mixed keeps their order with fewer examples.
 
 1. Two warmups offer one legal capture each.
 2. Four choices on boards with fewer than eight pieces ask you to compare targets.
@@ -39,9 +44,13 @@ Spot the capture progresses in three stages per colour, including when interleav
 
 Every choice offers at least one free capture and at least one legal capture the opponent can take back. Try a defended target to see which piece could take yours back. A trade can be a good chess move even though it fails this exercise. All qualifying free captures count.
 
-Each record in `puzzles.js` contains:
+### Producing and validating puzzles
 
-- `mode` — `capture`, `danger` `mate` or `consequence`.
+Follow the [offline pipeline guide](tools/README.md) to install the pinned Python dependency, take a bank snapshot, generate into a new directory, review the reports and stage a verified batch. It includes the exact commands to reproduce the expansion. See the [quality report](tools/report.md) or [JSON](tools/report.json) for coverage, density and rejection counts. CI runs both the complete bank validator and a bounded deterministic pipeline test. The browser only needs the static exercise data. Generation and legal history replay run offline.
+
+The following fields appear in `puzzles.js`.
+
+- `mode` — `capture`, `danger`, `mate` or `consequence`.
 - `side` — learner colour (`w` or `b`), always at the bottom.
 - `fen` — full position, including the opponent's turn for danger.
 - `answers` — every accepted move in coordinate notation (e.g. `h5g6`) mapped to its explanation. Danger matches the destination. Mate accepts every mating move.
@@ -58,11 +67,11 @@ A free capture takes an undefended piece with no legal immediate recapture on th
 
 Predict what might go wrong with the highlighted move. Tap **After** to see it played, then choose the friendly piece the opponent can take for free. **Before** and **After** compare the positions without advancing the round. Hint opens the preview with a clue. Show answer demonstrates a reply, and Retry restores the original position.
 
-Each colour has five lighter positions followed by five opening positions with all 32 pieces on the board. The opening examples use familiar ideas such as chasing a knight with a pawn or clearing a square to develop a bishop. These are curated practice lines. No player ratings or claims about how frequently beginners play these moves are implied.
+Each colour has 25 lighter positions and 25 openings with all 32 pieces on the board. The opening examples use familiar ideas such as chasing a knight with a pawn or clearing a square to develop a bishop. These practice lines include simulated play and can look artificial, especially on sparse boards. No player ratings or claims about how frequently beginners play these moves are implied.
 
-Before showing the move, the trainer describes its purpose using the record’s `plan`. The validator checks that an `attack` newly targets the named enemy pieces (two for a fork), a `bishop` plan clears a square for the bishop on its starting square, a `centre` plan puts pawns on both central files at the fourth rank from the learner’s side, and a `passed` pawn has no opposing pawns ahead on its own or adjacent files. A real incentive can coexist with a tactical mistake.
+Before showing the move, the trainer describes its purpose using the record’s `plan`. The validator checks that an `attack` newly targets the named enemy pieces (two for a fork), a `bishop` plan clears a square for the bishop on its starting square, a `centre` plan puts pawns on both central files at the fourth rank from the learner’s side, and a `passed` pawn has no opposing pawns ahead on its own or adjacent files. It also checks that a knight develops from its own home square (`develop`), a knight controls more squares by moving to the centre (`centralise`), or an attacked bishop or knight moves out of attack (`escape`). A real incentive can coexist with a tactical mistake.
 
-The records use `mode: "consequence"`, with the usual learner `side`, starting `fen` and replay in `games.json`. The quiet coordinate move is `proposal`, and `after` is the exact resulting FEN with the opponent to move. The keys of `answers` are all qualifying opponent replies. Tapping the destination selects the first matching demonstration. Three examples have two attackers that can take the same target.
+The records use `mode: "consequence"`, with the usual learner `side`, starting `fen` and replay in `games.json`. The quiet coordinate move is `proposal`, and `after` is the exact resulting FEN with the opponent to move. The keys of `answers` are all qualifying opponent replies. Tapping the destination selects the first matching demonstration. Multiple attackers can sometimes take the same target.
 
 The validator derives the `cause` for each legal reply and compares the stored teaching text against the verified moves.
 
@@ -71,3 +80,7 @@ The validator derives the `cause` for each legal reply and compares the stored t
 - `line` — a previously unattacked piece becomes exposed to a rook, bishop or queen. Removing only the blocker from a copy of the starting board must reveal the same attacker.
 
 These comparisons use starting-board geometry without switching turns. The validator replays the proposal before enumerating actual opponent moves. It rejects pre-existing unguarded attacks, competing initial captures, missed immediate mates, checks, terminal positions and forcing replies. All available captures after the proposal must meet the free-capture rule and share one clear target. Each demonstration passes the same immediate counter-tactic screen as Spot the capture. This drill teaches a one-reply safety check. It cannot evaluate longer combinations, compensation for sacrifices or the best alternative move.
+
+## Local performance check for issue #11
+
+Compared with the 80-puzzle version at `688dc76`, the gzipped puzzle module grew from 4,042 to 16,671 bytes. The browser made the same requests, with no histories, chess library or generator loaded. In a 390 × 850 Chromium viewport on loopback with analytics blocked, median DOMContentLoaded was 185.5 ms before and 135 ms after across 11 navigations each. The median time per synchronous Mixed reset, measured in groups of 20 per navigation, went from 1.88 ms to 2.50 ms. Load timings vary and exclude real network and physical phone conditions.

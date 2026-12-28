@@ -5,16 +5,16 @@ import bank from "./puzzles.js";
 import { squares } from "./trainer.js";
 const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    let seed = 123;
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  });
   await page.route(beacon, (route) => route.abort("blockedbyclient"));
 });
 for (const width of [320, 390, 1280]) {
   test.describe(String(width), () => {
     test.use({ viewport: { width, height: 800 }, hasTouch: width < 500 });
     test("play every mode", async ({ page }) => {
-      await page.addInitScript(() => {
-        let seed = 123;
-        Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      });
       const blocked = page.waitForEvent(
         "requestfailed",
         (r) => r.url() === beacon,
@@ -35,7 +35,7 @@ for (const width of [320, 390, 1280]) {
       ]) {
         await page.selectOption("#mode", mode);
         const seen = new Set();
-        for (let n = 0; n < 20; n++) {
+        for (let n = 0; n < 10; n++) {
           const side = (await page.locator("#side").innerText()).includes(
             "White",
           )
@@ -47,22 +47,10 @@ for (const width of [320, 390, 1280]) {
             "data-square",
             side === "w" ? "a8" : "h1",
           );
-          const pieces = await cells.evaluateAll((nodes) =>
-            Object.fromEntries(
-              nodes.map((el) => [
-                el.dataset.square,
-                el.getAttribute("aria-label"),
-              ]),
-            ),
-          );
-          const p = bank.find(
-            (p) =>
-              p.side === side &&
-              Object.entries(squares(p.fen)).every(
-                ([sq, v]) => (v === ".") === pieces[sq].includes("empty"),
-              ),
-          );
-          expect(p).toBeTruthy();
+          const actual = await readBoard(page);
+          const p = identify(bank, actual, side);
+          expect(p).toBeDefined();
+          expect(actual).toEqual(expectedBoard(new Chess(p.fen), side));
           if (mode !== "mixed") expect(p.mode).toBe(mode);
           const danger = p.mode === "danger";
           await expect(page.locator("#turn")).toHaveText(
@@ -74,9 +62,9 @@ for (const width of [320, 390, 1280]) {
             : Object.entries(p.answers).at(-1);
           const from = move.slice(0, 2),
             to = move.slice(2);
-          const empty = Object.keys(pieces).find(
-            (s) => pieces[s].includes("empty") && !p.answers[from + s],
-          );
+          const empty = actual.find(
+            ([sq, , piece]) => !piece && !p.answers[from + sq],
+          )[0];
           if (lesson) {
             const before = await readBoard(page);
             expect(before).toEqual(expectedBoard(new Chess(p.fen), side));
@@ -132,10 +120,6 @@ for (const width of [320, 390, 1280]) {
   });
 }
 test("keyboard navigation and selection", async ({ page }) => {
-  await page.addInitScript(() => {
-    let seed = 123;
-    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  });
   await page.goto("./");
   const first = page.locator("#board button").first();
   await first.focus();
@@ -149,6 +133,14 @@ test("keyboard navigation and selection", async ({ page }) => {
   await expect(own).toHaveAttribute("aria-pressed", "false");
 });
 
+function identify(pool, actual, side) {
+  const key = (side === "w" ? actual : [...actual].reverse())
+    .map((c) => c[2] ?? ".")
+    .join("");
+  return pool.find(
+    (p) => p.side === side && Object.values(squares(p.fen)).join("") === key,
+  );
+}
 function expectedBoard(game, side) {
   const cells = game
     .board()
@@ -184,25 +176,21 @@ for (const pref of ["w", "b", "both"])
     await page.goto("./");
     await expect(page.locator("#colour")).toHaveValue("w");
     if (pref !== "w") await page.selectOption("#colour", pref);
-    const count = pref === "both" ? 80 : 40;
-    await expect(page.locator("#progress")).toHaveText("1 / " + count / 4);
+    const count = 10;
+    await expect(page.locator("#progress")).toHaveText("1 / " + count);
     await page.click("#next");
+    await expect(page.locator("#progress")).toHaveText("2 / 10");
     await page.selectOption("#mode", "mixed");
     const remaining = new Set(
       bank.filter((p) => pref === "both" || p.side === pref),
     );
+    const played = [];
     for (let i = 1; i <= count; i++) {
       await expect(page.locator("#progress")).toHaveText(i + " / " + count);
       const actual = await readBoard(page);
       const side = actual[0][0] === "a8" ? "w" : "b";
-      const puzzle = [...remaining].find(
-        (p) =>
-          p.side === side &&
-          Object.values(squares(p.fen)).join("") ===
-            (side === "w" ? actual : [...actual].reverse())
-              .map((c) => c[2] ?? ".")
-              .join(""),
-      );
+      const puzzle = identify([...remaining], actual, side);
+      played.push(puzzle);
       expect(puzzle).toBeDefined();
       remaining.delete(puzzle);
       const game = new Chess(puzzle.fen);
@@ -229,7 +217,17 @@ for (const pref of ["w", "b", "both"])
       await expect(page.getByRole("status")).toContainText(explanation);
       await page.locator("#next").press("Enter");
     }
-    expect(remaining.size).toBe(0);
+    for (const mode of ["capture", "danger", "mate", "consequence"]) {
+      expect([2, 3]).toContain(played.filter((p) => p.mode === mode).length);
+    }
+    if (pref === "both")
+      expect(played.filter((p) => p.side === "w")).toHaveLength(5);
+    const next = await readBoard(page);
+    const side = next[0][0] === "a8" ? "w" : "b";
+    const first = identify(bank, next, side);
+    expect(first).toBeDefined();
+    expect(first).not.toBe(played[0]);
+    if (pref !== "both") expect(side).toBe(pref);
     await expect(page.locator("#progress")).toHaveText("1 / " + count);
   });
 
@@ -298,4 +296,32 @@ test("both kings share a prominent cross distinct from the queen", async ({
       page.getByRole("button", { name: new RegExp(colour + " king") }),
     ).toHaveCount(1);
   }
+});
+
+test("changing colour starts a new round using only the static bank", async ({
+  page,
+}) => {
+  const paths = [];
+  page.on("request", (request) => paths.push(new URL(request.url()).pathname));
+  await page.goto("./");
+  await page.selectOption("#mode", "consequence");
+  await page.click("#next");
+  await expect(page.locator("#progress")).toHaveText("2 / 10");
+  await page.selectOption("#colour", "b");
+  await expect(page.locator("#progress")).toHaveText("1 / 10");
+  await expect(page.locator("#board button").first()).toHaveAttribute(
+    "data-square",
+    "h1",
+  );
+  const p = identify(bank, await readBoard(page), "b");
+  expect(p.mode).toBe("consequence");
+  await expect(page.locator("#prompt")).toHaveText(intention(p));
+  expect(paths.some((path) => path.endsWith("/puzzles.js"))).toBe(true);
+  expect(
+    paths.filter((path) =>
+      /\/(tools\/|games\.json|rules\.js|move-rules\.js|node_modules\/)/.test(
+        path,
+      ),
+    ),
+  ).toEqual([]);
 });
