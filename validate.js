@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import bank from "./puzzles.js";
 import histories from "./games.json" with { type: "json" };
-import { verify } from "./rules.js";
+import { exercises, catalog } from "./workouts.js";
+import { verify, verifiedModes } from "./rules.js";
 import { variants } from "./tools/diversity.js";
 
 const seen = new Set();
@@ -33,6 +34,13 @@ const minimums = {
   mate: [10, 14, 16],
   consequence: [5, 7, 10, 25],
 };
+const ids = exercises.map((e) => e.id).sort();
+assert.deepEqual(
+  verifiedModes.slice().sort(),
+  ids,
+  "independent validator coverage",
+);
+assert.deepEqual(Object.keys(minimums).sort(), ids, "quota coverage");
 for (const [mode, minimum] of Object.entries(minimums)) {
   for (const side of ["w", "b"]) {
     const pool = bank.filter((p) => p.mode === mode && p.side === side);
@@ -51,6 +59,11 @@ for (const [mode, minimum] of Object.entries(minimums)) {
               : mode === "consequence" && n === 32
                 ? 3
                 : 2;
+      assert.equal(
+        catalog.exercise(mode).tier(p),
+        ["warmup", "choice", "busy", "opening"][tier],
+        "sampler tier differs from verified position",
+      );
       counts[tier]++;
     }
     assert(

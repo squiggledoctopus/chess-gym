@@ -1,4 +1,4 @@
-import { squares } from "../trainer.js";
+import { squares } from "../board.js";
 
 export function variants(fen) {
   const board = Object.values(squares(fen));
