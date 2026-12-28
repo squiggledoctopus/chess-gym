@@ -2,6 +2,8 @@
 
 A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spot the danger, Checkmate in one, What’s wrong with this move? or Mixed. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
 
+See [Architecture](ARCHITECTURE.md) for the module map, a worked example and guidance on where to make changes.
+
 ## Run locally
 
 From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and an original octopus mark. The optional Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
@@ -26,6 +28,47 @@ In Chromium at 320px and 1280px, I compared both colours of all six piece types 
 ### King artwork for issue #5
 
 In Chromium at 320px, 390px and 1280px, I compared White and Black kings side by side with queens on both square colours. Both kings share a wide cross above the crown, with a white inset on Black. The queens have pointed crowns. No physical phone was available.
+
+## Training session API
+
+`session.js` owns the current round, board, selection, comparison, feedback and progression. It calls `trainer.js` for sampling, reading positions, describing intentions and matching answers against the verified data in `puzzles.js`. Offline generation and independent chess.js verification stay outside the runtime. The session expects a verified bank with enough puzzles for the requested settings.
+
+`app.js` connects controls to session actions and renders snapshots. It owns keyboard focus, accessible labels, titles and status styling. HTML, CSS and `pieces.js` supply the layout and artwork. A new UI can use the same actions and render its own view without keeping a second queue or deciding which moves are correct.
+
+Run a complete round in Node from the repository root with no browser or DOM shim.
+
+```sh
+node --input-type=module <<'JS'
+import bank from "./puzzles.js";
+import { createSession } from "./session.js";
+
+const session = createSession(bank, { mode: "mixed", colour: "both", random: () => 0 });
+for (let i = 0; i < session.snapshot().progress.total; i++) {
+  session.showAnswer();
+  const { progress, exercise, feedback } = session.snapshot();
+  console.log(progress.current, exercise, feedback.move, feedback.explanation);
+  session.next();
+}
+JS
+```
+
+`createSession(bank, options)` copies the bank and starts puzzle one. Options default to `mode: "capture"`, `colour: "w"` and `random: Math.random`. Supply a function returning numbers in [0, 1) for deterministic practice or tests. The example always picks the first available index. Run `node --test session.test.js` to play seeded rounds and check the boards against chess.js.
+
+| Action | Behaviour |
+| --- | --- |
+| `configure({ mode, colour })` | Start a new round. Omitted settings keep their values. Modes are `capture`, `danger`, `mate`, `consequence` and `mixed`. Colours are `w`, `b` and `both`. |
+| `select("e4")` | Choose a piece or destination, or identify an endangered piece. Only a matching answer can solve the puzzle. |
+| `preview("before")` / `preview("after")` | Compare a proposed move. Choose the endangered square in After. Ignored for other exercises. |
+| `hint()` | Restore the starting position with a clue, or open After with a clue. |
+| `showAnswer()` | Demonstrate the first verified move without marking it solved. |
+| `retry()` | Restart the current puzzle without advancing. |
+| `next()` | Advance even if unanswered. After ten, sample a fresh round. |
+
+Call `snapshot()` initially and after an action. It returns a detached copy. `settings` and `progress.current` (one-based) / `progress.total` describe the round. `exercise`, learner `side` and starting `fen` identify the puzzle even in Mixed. `board` maps squares to FEN symbols or `.` for empty. `order` runs from the top left to the bottom right in the learner’s orientation. `turn` is the side to move, or `null` after a demonstration. `highlight.from` and `highlight.to` can indicate a proposal, hint or demonstration even when no piece is `selected`.
+
+The `phase` is `play`, `before`, `after`, `solved` or `revealed`. Ordinary selections stop at either completed phase. As in the original UI, Hint and the comparison controls can reopen a completed exercise. The `prompt` and `feedback.text` contain the existing learner copy. `feedback.kind` distinguishes instruction, selection, wrong answer (`wrong`), recapture, hint, solved and revealed. Recaptures include the attempted `move` and a legal `reply`. Completed attempts include the demonstrated `move` and its verified `explanation`.
+
+Future scoring can observe action transitions inside the session, distinguishing a first solve from a reveal, hint or repeat attempt. Count transitions once per puzzle, since multiple renders can read the same snapshot. No scoring or storage is implemented.
 
 ## Puzzle bank
 
