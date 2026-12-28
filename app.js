@@ -1,6 +1,6 @@
 import { pieceSVG } from "./pieces.js";
 import bank from "./puzzles.js";
-import { round, answer, names, squares } from "./trainer.js";
+import { round, answer, names, squares, intention } from "./trainer.js";
 const el = (id) => document.getElementById(id);
 const board = el("board"),
   mode = el("mode");
@@ -59,16 +59,14 @@ function compare(after) {
   el("turn").textContent = colour(fen.split(" ")[1]) + " to move";
   el("before").setAttribute("aria-pressed", String(!after));
   el("after").setAttribute("aria-pressed", String(after));
-  el("prompt").textContent =
-    `Your ${piece} moves from ${from} to ${to}. ` +
-    (after
-      ? "Which of your pieces can they now take for free?"
-      : "What could your opponent take next?");
+  el("prompt").textContent = after
+    ? `Your ${piece} moves from ${from} to ${to}. Which of your pieces can they now take for free?`
+    : intention(puzzle);
   draw(from, to);
   say(
     after
       ? "Your opponent moves next. Tap the piece in danger."
-      : "Predict the danger, then tap After to try the move.",
+      : "What could they take? Tap After to try the move.",
   );
 }
 el("before").onclick = () => compare(false);

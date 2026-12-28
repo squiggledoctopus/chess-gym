@@ -29,7 +29,7 @@ In Chromium at 320px, 390px and 1280px, I compared White and Black kings side by
 
 ## Puzzle bank
 
-The 80 original positions were selected from offline simulated games using the Python chess package (legal moves with a preference for captures). Each mode has 10 positions per learner colour. Practice starts with White. Choose Play Black to keep Black at the bottom, or Both to allow the board to rotate between puzzles. Mixed combines exercise types while respecting this preference. Changing either selector starts a fresh round. One colour gives 10 puzzles per exercise or 40 in Mixed. Both doubles those counts. In danger exercises the opponent moves next. Positions shuffle without replacement within each tier. Danger, mate and the proposed-move exercise use groups of up to five, six to seven, then eight or more pieces. Progress resets on reload.
+The 80 original positions come from simulated legal games and hand-crafted opening lines, verified offline. Each mode has 10 positions per learner colour. Practice starts with White. Choose Play Black to keep Black at the bottom, or Both to allow the board to rotate between puzzles. Mixed combines exercise types while respecting this preference. Changing either selector starts a fresh round. One colour gives 10 puzzles per exercise or 40 in Mixed. Both doubles those counts. In danger exercises the opponent moves next. Positions shuffle without replacement within each tier. Danger, mate and Mixed group these exercises by piece count (up to five, six to seven, then eight or more). The standalone proposed-move exercise saves full opening boards for the final tier. Progress resets on reload.
 
 Spot the capture progresses in three stages per colour, including when interleaved with other exercises in Mixed.
 
@@ -58,7 +58,11 @@ A free capture takes an undefended piece with no legal immediate recapture on th
 
 Predict what might go wrong with the highlighted move. Tap **After** to see it played, then choose the friendly piece the opponent can take for free. **Before** and **After** compare the positions without advancing the round. Hint opens the preview with a clue. Show answer demonstrates a reply, and Retry restores the original position.
 
-Each colour has ten examples drawn from simulated games. The new records use `mode: "consequence"`, with the usual learner `side`, starting `fen` and replay in `games.json`. The quiet coordinate move is `proposal`, and `after` is the exact resulting FEN with the opponent to move. The keys of `answers` are all qualifying opponent replies. Tapping the destination selects the first matching demonstration. Two examples have two attackers that can take the same target.
+Each colour has five lighter positions followed by five opening positions with all 32 pieces on the board. The opening examples use familiar ideas such as chasing a knight with a pawn or clearing a square to develop a bishop. These are curated practice lines. No player ratings or claims about how frequently beginners play these moves are implied.
+
+Before showing the move, the trainer describes its purpose using the record’s `plan`. The validator checks that an `attack` newly targets the named enemy pieces (two for a fork), a `bishop` plan clears a square for the bishop on its starting square, a `centre` plan puts pawns on both central files at the fourth rank from the learner’s side, and a `passed` pawn has no opposing pawns ahead on its own or adjacent files. A real incentive can coexist with a tactical mistake.
+
+The records use `mode: "consequence"`, with the usual learner `side`, starting `fen` and replay in `games.json`. The quiet coordinate move is `proposal`, and `after` is the exact resulting FEN with the opponent to move. The keys of `answers` are all qualifying opponent replies. Tapping the destination selects the first matching demonstration. Three examples have two attackers that can take the same target.
 
 The validator derives the `cause` for each legal reply and compares the stored teaching text against the verified moves.
 

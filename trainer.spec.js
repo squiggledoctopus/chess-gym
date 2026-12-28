@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { Chess } from "chess.js";
-import { names } from "./trainer.js";
+import { names, intention } from "./trainer.js";
 import bank from "./puzzles.js";
 import { squares } from "./trainer.js";
 const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
@@ -212,10 +212,15 @@ for (const pref of ["w", "b", "both"])
       );
       const [move, explanation] = Object.entries(puzzle.answers)[0];
       if (puzzle.proposal) {
+        await expect(page.locator("#prompt")).toHaveText(intention(puzzle));
         game.move(puzzle.proposal);
         await page.locator("#after").press("Enter");
         expect(await readBoard(page)).toEqual(expectedBoard(game, side));
+        await expect(page.locator("#prompt")).toContainText(
+          "Which of your pieces",
+        );
         await page.locator("#before").press("Enter");
+        await expect(page.locator("#prompt")).toHaveText(intention(puzzle));
         await expect(page.locator("#progress")).toHaveText(i + " / " + count);
       }
       game.move(move);

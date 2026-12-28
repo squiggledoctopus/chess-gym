@@ -68,7 +68,12 @@ export function preview(game, p) {
     !replies.some((r) => r.promotion || r.isEnPassant() || /[+#]/.test(r.san)),
     "forcing reply",
   );
-  return { before, move, captures: replies.filter((r) => r.isCapture()) };
+  return {
+    before,
+    after: new Chess(game.fen()),
+    move,
+    captures: replies.filter((r) => r.isCapture()),
+  };
 }
 
 export function verifyConsequence(context, p, solutions) {
@@ -83,9 +88,60 @@ export function verifyConsequence(context, p, solutions) {
     1,
     "expected one clear target",
   );
+  verifyPlan(p.plan, before, context.after, move);
   for (const reply of solutions) {
     const cause = causeOf(before, move, reply);
     assert.equal(p.cause, cause);
     assert.equal(p.answers[reply.lan], explanation(cause, move, reply));
+  }
+}
+
+// Verify the attraction on the preview board independently of the refutation.
+function verifyPlan(plan, before, after, move) {
+  const { from, to, color, piece } = move;
+  const white = color === "w";
+  const enemy = after.turn();
+  switch (plan.kind) {
+    case "attack": {
+      const targets = new Set(plan.targets);
+      assert(
+        targets.size === plan.targets.length && [1, 2].includes(targets.size),
+      );
+      for (const sq of targets) {
+        assert.equal(after.get(sq)?.color, enemy);
+        assert("nbrq".includes(after.get(sq).type));
+        assert(!before.attackers(sq, color).includes(from));
+        assert(after.attackers(sq, color).includes(to));
+      }
+      break;
+    }
+    case "passed": {
+      assert.equal(piece, "p");
+      assert((white ? "67" : "23").includes(to[1]));
+      for (const pawn of after.findPiece({ type: "p", color: enemy })) {
+        const nearby = Math.abs(pawn.charCodeAt(0) - to.charCodeAt(0)) <= 1;
+        const ahead = white ? pawn[1] > to[1] : pawn[1] < to[1];
+        assert(!(nearby && ahead), "opposing pawn ahead");
+      }
+      break;
+    }
+    case "bishop": {
+      assert.equal(piece, "p");
+      assert.equal(from[1], white ? "2" : "7");
+      const home = { b: "c", g: "f" }[from[0]] + (white ? "1" : "8");
+      assert.deepEqual(after.get(home), { type: "b", color });
+      assert(after.attackers(from, color).includes(home));
+      break;
+    }
+    case "centre": {
+      assert.equal(piece, "p");
+      const rank = white ? "4" : "5";
+      assert(["d" + rank, "e" + rank].includes(to));
+      for (const file of ["d", "e"])
+        assert.deepEqual(after.get(file + rank), { type: "p", color });
+      break;
+    }
+    default:
+      assert.fail("unknown plan");
   }
 }
