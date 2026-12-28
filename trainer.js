@@ -22,16 +22,18 @@ export function round(bank, mode, side = "both") {
       (side === "both" || p.side === side),
   );
   const result = [];
-  for (const tier of ["warmup", "choice", "busy"]) {
-    const group = pool.filter((p) => trainingTier(p) === tier);
+  for (const tier of ["warmup", "choice", "busy", "opening"]) {
+    const group = pool.filter((p) => trainingTier(p, mode) === tier);
     while (group.length)
       result.push(...group.splice(Math.floor(Math.random() * group.length), 1));
   }
   return result;
 }
-function trainingTier(p) {
+function trainingTier(p, mode) {
   if (p.mode === "capture") return p.tier;
   const count = p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
+  // Keep Mixed interleaved rather than ending with only this exercise.
+  if (mode === "consequence" && count === 32) return "opening";
   return count <= 5 ? "warmup" : count <= 7 ? "choice" : "busy";
 }
 export function answer(p, input) {
@@ -40,4 +42,25 @@ export function answer(p, input) {
       ? move.slice(2) === input
       : move === input,
   );
+}
+
+// Describe the intended benefit without revealing the opponent's reply.
+export function intention(p) {
+  const from = p.proposal.slice(0, 2),
+    to = p.proposal.slice(2);
+  const board = squares(p.fen);
+  const piece = (sq) => names[board[sq].toLowerCase()];
+  const start = `You could move your ${piece(from)} from ${from} to ${to}`;
+  switch (p.plan.kind) {
+    case "passed":
+      return `${start}, one step closer to promotion.`;
+    case "centre":
+      return `${start} to put two pawns in the centre.`;
+    case "bishop":
+      return `${start} to make room for your bishop on ${from}.`;
+    case "attack": {
+      const targets = p.plan.targets.map((sq) => `their ${piece(sq)} on ${sq}`);
+      return `${start} to ${targets.length === 2 ? "fork" : "attack"} ${targets.join(" and ")}.`;
+    }
+  }
 }

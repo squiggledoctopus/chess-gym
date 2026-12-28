@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { free, mates, verify, recaptures } from "./rules.js";
-import { round, answer } from "./trainer.js";
+import { round, answer, intention } from "./trainer.js";
 import bank from "./puzzles.js";
 import histories from "./games.json" with { type: "json" };
 
@@ -135,10 +135,10 @@ test("both colours progress through sparse, intermediate and busy lessons", () =
     const pool = round(bank, "consequence", side);
     const tiers = pool.map((p) => {
       const n = new Chess(p.fen).board().flat().filter(Boolean).length;
-      return n <= 5 ? 1 : n <= 7 ? 2 : 3;
+      return n <= 5 ? 1 : n <= 7 ? 2 : n === 32 ? 4 : 3;
     });
     assert.deepEqual(tiers, [...tiers].sort());
-    assert.equal(new Set(tiers).size, 3);
+    assert.equal(new Set(tiers).size, 4);
     assert.deepEqual(
       new Set(pool.map((p) => p.cause)),
       new Set(["unsafe", "guard", "line"]),
@@ -205,5 +205,42 @@ test("exclude checking, mating and stalemating proposals", () => {
   for (const move of ["g5h5", "g5g7", "g5g6"]) {
     const { game, p } = fixture("7k/5K2/8/6Q1/8/8/8/8 w - - 0 1", move);
     assert.throws(() => preview(game, p), /check or terminal/);
+  }
+});
+
+test("a tempting idea must be true before it can be shown", () => {
+  const fork = lessons.find((p) => p.plan.targets?.length === 2);
+  assert.match(
+    intention(fork),
+    /fork their queen on d8 and their bishop on f8/,
+  );
+  for (const plan of [
+    { kind: "attack", targets: ["d8", "d8"] },
+    { kind: "attack", targets: ["d8", "a8"] },
+    { kind: "attack", targets: [] },
+    { kind: "passed" },
+    { kind: "centre" },
+    { kind: "bishop" },
+    { kind: "unknown" },
+  ])
+    assert.throws(() => verify({ ...fork, plan }, histories[fork.fen]));
+});
+test("both colours include realistic opening choices and several different plans", () => {
+  for (const side of ["w", "b"]) {
+    const pool = lessons.filter((p) => p.side === side);
+    assert.equal(
+      pool.filter(
+        (p) => new Chess(p.fen).board().flat().filter(Boolean).length === 32,
+      ).length,
+      5,
+    );
+    assert.deepEqual(
+      new Set(pool.map((p) => p.plan.kind)),
+      new Set(["attack", "centre", "bishop", "passed"]),
+    );
+    for (const p of pool) {
+      assert.match(intention(p), /from [a-h][1-8] to [a-h][1-8]/);
+      assert(!intention(p).includes("undefined"));
+    }
   }
 });
