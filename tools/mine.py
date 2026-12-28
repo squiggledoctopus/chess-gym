@@ -104,8 +104,19 @@ def motive(b, m, replies):
             ):
                 return dict(kind="passed")
 
-    if piece == chess.KNIGHT and a // 8 in (0, 7) and sq(t) in ("c3", "f3", "c6", "f6"):
+    if (
+        piece == chess.KNIGHT
+        and sq(a) in (("b1", "g1") if white else ("b8", "g8"))
+        and sq(t) in ("c3", "f3", "c6", "f6")
+    ):
         return dict(kind="develop")
+
+    if (
+        piece == chess.KNIGHT
+        and sq(t) in ("d4", "d5", "e4", "e5")
+        and chess.BB_KNIGHT_ATTACKS[a].bit_count() < 8
+    ):
+        return dict(kind="centralise")
 
     targets = b.attacks(t) & b.occupied_co[b.turn] & ~b.pawns
     # Don't call attacking the immediate capturer a tempting move.
@@ -134,6 +145,10 @@ def consequence(b, m):
         if not replies or len({r.to_square for r in replies}) != 1:
             return None
         victim = replies[0].to_square
+        if victim == t and any(
+            b.piece_type_at(r.from_square) == chess.KING for r in replies
+        ):
+            return None
         if b.is_attacked_by(us, victim) or any(
             r.promotion or b.is_en_passant(r) for r in replies
         ):

@@ -54,6 +54,8 @@ export function intention(p) {
   switch (p.plan.kind) {
     case "escape":
       return `${start} to get it out of attack.`;
+    case "centralise":
+      return `${start} to control more squares from the centre.`;
     case "develop":
       return `${start} to bring it into play near the centre.`;
     case "passed":

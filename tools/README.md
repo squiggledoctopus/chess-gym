@@ -38,3 +38,39 @@ The seed, Python version, pinned package, input snapshot, search code, quotas an
 The generator screens exact board placements, file reflections, colour-swapped rank reflections and variants differing by one relocated piece or fewer (at most two changed piece-square pairs). It also caps identical answer sets with the same mode and proposed move at two. These are diversity heuristics, not chess proofs. Some patterns intentionally recur. Simulated play can produce artificial positions. The reports measure coverage, not human difficulty or engine evaluation. Only the separate JavaScript replay establishes the exercise contract.
 
 Phase 1 pilot on the original 80 with the commands above used 32 games and examined 902 eligible boards. All eight additions (one per mode and colour) passed independent replay. The pilot exercises both an unsafe central pawn push and opening a diagonal while making room for a bishop. CI repeats this small search against the current bank, so counts can change as the exclusion list grows.
+
+## Reproduce the 320 additions for issue #11
+
+Use the Python environment above and this revision of the tools. The first 80 records are the unmodified exclusion list. The report covers the additions, while `npm run validate` checks the combined bank. Reproducing an existing batch does not require staging it again. Staging would reject it as already present.
+
+```sh
+node tools/batch.js snapshot "$work/base80.json" 80
+python3 -B tools/generate.py --base "$work/base80.json" --targets tools/expansion.json \
+  --seed 811 --max-games 15000 --out "$work/reproduction"
+cmp tools/report.json "$work/reproduction/report.json"
+cmp tools/report.md "$work/reproduction/report.md"
+node --input-type=module - "$work/reproduction" <<'JS'
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import bank from "./puzzles.js";
+import games from "./games.json" with { type: "json" };
+const read = file => JSON.parse(readFileSync(process.argv[2] + "/" + file));
+const additions = bank.slice(80, 400);
+assert.deepEqual(read("puzzles.json"), additions);
+assert.deepEqual(read("games.json"), Object.fromEntries(additions.map(p => [p.fen, games[p.fen]])));
+JS
+npm run validate
+```
+
+The [report](report.md) and [JSON](report.json) record 6,174 simulated games and no shortfalls. All 320 additions passed chess.js staging. An earlier run failed independent validation on two knights described as developing from the wrong home rank. We fixed the generator and regenerated. Search now also avoids proposing a piece directly to an enemy king, limits identical proposal/cause pairs to three, reserves guard and line examples on busy boards as well as openings, and saves half the busy capture slots for smaller boards. Two pairs in the original 80 are close under the one-piece reflection heuristic. Both pairs were retained. No addition matches another board under that screen.
+
+### Sample review
+
+One-based positions in the combined bank show the trade-offs behind the quotas.
+
+- 81 and 86 offer two possible captures. In 86 White can take the bishop on c5 for free. Taking the knight on f6 allows either the queen or g-pawn to recapture.
+- 137 and 230 ask the learner to spot a pawn attacking a knight and a rook attacking a pawn respectively. The board density changes while the question stays the same.
+- 146 and 220 use a rook entering the back rank from different directions. In 220 the bishop on g4 covers h3 and the other rook covers the second rank.
+- 84 clears g7 for a bishop but exposes the h8 rook along the b2 diagonal. In 88 the tempting central pawn push abandons d4 to either a bishop or a knight. In 194 a knight attacks a rook on a2 but can be taken by the c3 pawn. These represent all three causes.
+
+This is a sample review. The one-reply screen cannot establish how often humans reach these boards. Sparse examples especially can look artificial. The mate search favours rook and queen finishes and the opening search favours central pawn play. A motif labels the first answer's piece and choice type, or a proposed move's cause and plan. Other correct alternatives are still independently checked and playable.

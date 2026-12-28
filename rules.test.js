@@ -221,6 +221,9 @@ test("a tempting idea must be true before it can be shown", () => {
     { kind: "passed" },
     { kind: "centre" },
     { kind: "bishop" },
+    { kind: "escape" },
+    { kind: "develop" },
+    { kind: "centralise" },
     { kind: "unknown" },
   ])
     assert.throws(() => verify({ ...fork, plan }, histories[fork.fen]));
@@ -228,19 +231,43 @@ test("a tempting idea must be true before it can be shown", () => {
 test("both colours include realistic opening choices and several different plans", () => {
   for (const side of ["w", "b"]) {
     const pool = lessons.filter((p) => p.side === side);
-    assert.equal(
-      pool.filter(
-        (p) => new Chess(p.fen).board().flat().filter(Boolean).length === 32,
-      ).length,
-      5,
+    const openings = pool.filter(
+      (p) => new Chess(p.fen).board().flat().filter(Boolean).length === 32,
     );
-    assert.deepEqual(
-      new Set(pool.map((p) => p.plan.kind)),
-      new Set(["attack", "centre", "bishop", "passed"]),
-    );
+    assert(openings.length >= 25);
+    for (const kind of [
+      "attack",
+      "centre",
+      "bishop",
+      "passed",
+      "develop",
+      "escape",
+      "centralise",
+    ]) {
+      assert(pool.some((p) => p.plan.kind === kind));
+    }
     for (const p of pool) {
       assert.match(intention(p), /from [a-h][1-8] to [a-h][1-8]/);
       assert(!intention(p).includes("undefined"));
     }
   }
+});
+
+test("a black knight on b1 cannot develop from its home square", () => {
+  const { game, p } = fixture("8/5k1p/8/8/4P3/3K4/8/1n6 b - - 1 36", "b1c3");
+  const context = preview(game, p);
+  const replies = free(game);
+  assert.deepEqual(
+    replies.map((m) => m.lan),
+    ["d3c3"],
+  );
+  assert.throws(
+    () =>
+      verifyConsequence(
+        context,
+        { ...p, plan: { kind: "develop" }, cause: "unsafe" },
+        replies,
+      ),
+    /home square/,
+  );
 });

@@ -1,0 +1,267 @@
+{
+  "seed": 811,
+  "max_games": 15000,
+  "games": 6174,
+  "attempted": 356557,
+  "accepted": 320,
+  "rejected": {
+    "duplicate": 0,
+    "mirror or near duplicate": 0,
+    "no clear proposal": 19377,
+    "outside open quotas": 221298,
+    "already hanging": 1899,
+    "capture screen or ambiguous": 1660,
+    "repeated move pattern": 15,
+    "repeated proposal": 14,
+    "cause balance": 144,
+    "no mate": 111802,
+    "competing mate or complex pattern": 28
+  },
+  "targets": {
+    "capture/w/warmup": 8,
+    "capture/w/choice": 16,
+    "capture/w/busy": 16,
+    "capture/b/warmup": 8,
+    "capture/b/choice": 16,
+    "capture/b/busy": 16,
+    "danger/w/warmup": 10,
+    "danger/w/choice": 14,
+    "danger/w/busy": 16,
+    "danger/b/warmup": 10,
+    "danger/b/choice": 14,
+    "danger/b/busy": 16,
+    "mate/w/warmup": 10,
+    "mate/w/choice": 14,
+    "mate/w/busy": 16,
+    "mate/b/warmup": 10,
+    "mate/b/choice": 14,
+    "mate/b/busy": 16,
+    "consequence/w/warmup": 4,
+    "consequence/w/choice": 6,
+    "consequence/w/busy": 10,
+    "consequence/w/opening": 20,
+    "consequence/b/warmup": 4,
+    "consequence/b/choice": 6,
+    "consequence/b/busy": 10,
+    "consequence/b/opening": 20
+  },
+  "shortfall": {},
+  "coverage": {
+    "capture/b/busy": {
+      "bishop/compare targets": 4,
+      "pawn/compare targets": 7,
+      "knight/compare targets": 3,
+      "rook/compare targets": 2
+    },
+    "consequence/b/opening": {
+      "unsafe/centralise": 4,
+      "line/bishop": 2,
+      "unsafe/attack": 4,
+      "unsafe/centre": 8,
+      "guard/centre": 1,
+      "guard/bishop": 1
+    },
+    "capture/w/busy": {
+      "pawn/compare targets": 7,
+      "knight/compare targets": 3,
+      "queen/compare targets": 2,
+      "rook/compare targets": 2,
+      "bishop/compare targets": 2
+    },
+    "consequence/w/opening": {
+      "guard/centre": 2,
+      "unsafe/centre": 8,
+      "line/escape": 2,
+      "line/bishop": 2,
+      "unsafe/attack": 2,
+      "unsafe/centralise": 4
+    },
+    "danger/w/busy": {
+      "pawn/single": 7,
+      "rook/single": 5,
+      "bishop/single": 4
+    },
+    "danger/b/busy": {
+      "bishop/single": 1,
+      "rook/single": 4,
+      "knight/single": 4,
+      "pawn/single": 6,
+      "queen/single": 1
+    },
+    "danger/w/choice": {
+      "bishop/single": 4,
+      "pawn/single": 3,
+      "knight/single": 3,
+      "rook/single": 4
+    },
+    "mate/w/busy": {
+      "rook/single": 6,
+      "queen/single": 8,
+      "queen/alternatives": 2
+    },
+    "consequence/w/busy": {
+      "unsafe/passed": 4,
+      "unsafe/centralise": 2,
+      "unsafe/attack": 1,
+      "unsafe/develop": 1,
+      "guard/passed": 1,
+      "line/bishop": 1
+    },
+    "consequence/b/busy": {
+      "unsafe/develop": 3,
+      "unsafe/bishop": 1,
+      "unsafe/centre": 1,
+      "line/escape": 1,
+      "unsafe/attack": 1,
+      "unsafe/passed": 2,
+      "guard/escape": 1
+    },
+    "mate/w/choice": {
+      "queen/single": 6,
+      "rook/single": 5,
+      "queen/alternatives": 1,
+      "rook/alternatives": 2
+    },
+    "danger/b/choice": {
+      "rook/single": 3,
+      "pawn/single": 8,
+      "knight/single": 3
+    },
+    "danger/w/warmup": {
+      "pawn/single": 4,
+      "queen/single": 2,
+      "rook/single": 3,
+      "knight/single": 1
+    },
+    "consequence/w/choice": {
+      "guard/passed": 1,
+      "unsafe/develop": 1,
+      "unsafe/passed": 2,
+      "unsafe/centralise": 2
+    },
+    "capture/w/choice": {
+      "queen/compare targets": 4,
+      "pawn/compare targets": 3,
+      "knight/compare targets": 5,
+      "bishop/compare targets": 1,
+      "rook/compare targets": 3
+    },
+    "mate/b/choice": {
+      "rook/single": 9,
+      "queen/alternatives": 2,
+      "queen/single": 3
+    },
+    "consequence/w/warmup": {
+      "unsafe/passed": 3,
+      "guard/passed": 1
+    },
+    "mate/b/busy": {
+      "queen/single": 3,
+      "rook/single": 12,
+      "rook/alternatives": 1
+    },
+    "capture/b/warmup": {
+      "rook/single": 4,
+      "pawn/single": 2,
+      "knight/single": 1,
+      "bishop/single": 1
+    },
+    "consequence/b/choice": {
+      "unsafe/develop": 3,
+      "unsafe/centralise": 3
+    },
+    "danger/b/warmup": {
+      "rook/single": 2,
+      "queen/single": 2,
+      "pawn/single": 4,
+      "bishop/single": 1,
+      "knight/single": 1
+    },
+    "capture/w/warmup": {
+      "knight/single": 4,
+      "pawn/single": 3,
+      "queen/single": 1
+    },
+    "consequence/b/warmup": {
+      "guard/passed": 2,
+      "unsafe/passed": 2
+    },
+    "capture/b/choice": {
+      "rook/compare targets": 4,
+      "bishop/compare targets": 3,
+      "knight/compare targets": 6,
+      "queen/compare targets": 1,
+      "pawn/compare targets": 2
+    },
+    "mate/b/warmup": {
+      "rook/single": 7,
+      "queen/single": 3
+    },
+    "mate/w/warmup": {
+      "rook/single": 6,
+      "queen/single": 3,
+      "queen/alternatives": 1
+    }
+  },
+  "pieces": {
+    "capture": {
+      "32": 16,
+      "13": 5,
+      "15": 3,
+      "14": 1,
+      "16": 4,
+      "12": 1,
+      "10": 1,
+      "7": 21,
+      "9": 1,
+      "6": 26,
+      "5": 1
+    },
+    "consequence": {
+      "32": 40,
+      "16": 1,
+      "14": 4,
+      "11": 3,
+      "12": 2,
+      "13": 1,
+      "9": 2,
+      "8": 2,
+      "15": 4,
+      "6": 6,
+      "10": 1,
+      "5": 8,
+      "7": 6
+    },
+    "danger": {
+      "9": 4,
+      "15": 3,
+      "7": 20,
+      "16": 10,
+      "14": 4,
+      "12": 2,
+      "11": 3,
+      "8": 2,
+      "10": 2,
+      "13": 2,
+      "6": 8,
+      "5": 15,
+      "4": 5
+    },
+    "mate": {
+      "15": 3,
+      "7": 21,
+      "9": 4,
+      "8": 9,
+      "14": 1,
+      "12": 2,
+      "13": 3,
+      "10": 2,
+      "16": 6,
+      "6": 7,
+      "11": 2,
+      "5": 12,
+      "4": 6,
+      "3": 2
+    }
+  }
+}

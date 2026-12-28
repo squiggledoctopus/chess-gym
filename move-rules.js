@@ -106,9 +106,17 @@ function verifyPlan(plan, before, after, move) {
       assert("nb".includes(piece));
       assert(before.isAttacked(from, enemy) && !after.isAttacked(to, enemy));
       break;
+    case "centralise":
+      assert.equal(piece, "n");
+      assert(["d4", "d5", "e4", "e5"].includes(to));
+      assert(!"cdef".includes(from[0]) || !"3456".includes(from[1]));
+      break;
     case "develop":
       assert.equal(piece, "n");
-      assert.equal(from[1], white ? "1" : "8");
+      assert(
+        (white ? ["b1", "g1"] : ["b8", "g8"]).includes(from),
+        "expected knight home square",
+      );
       assert((white ? ["c3", "f3"] : ["c6", "f6"]).includes(to));
       break;
     case "attack": {

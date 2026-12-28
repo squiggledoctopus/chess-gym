@@ -38,6 +38,7 @@ class Diversity:
     def __init__(self):
         self.boards = set()
         self.patterns = Counter()
+        self.proposals = Counter()
 
     def screen(self, p, existing=False):
         b = chess.Board(p["fen"])
@@ -53,6 +54,11 @@ class Diversity:
         pattern = (p["mode"], p.get("proposal"), tuple(sorted(p["answers"])))
         if not existing and self.patterns[pattern] >= 2:
             return "repeated move pattern"
+        if p.get("proposal"):
+            proposal = (p["proposal"], p["cause"])
+            if not existing and self.proposals[proposal] >= 3:
+                return "repeated proposal"
+            self.proposals[proposal] += 1
         self.patterns[pattern] += 1
         self.boards.add(key)
         return None
@@ -72,13 +78,16 @@ def motif(p):
 class Search:
     def __init__(self, targets, base):
         self.remaining = targets.copy()
+        self.midgame = {s: targets["capture", s, "busy"] // 2 for s in ("w", "b")}
         self.causes = Counter()
         self.reserve = {
-            s: targets["consequence", s, "opening"] // 7 for s in ("w", "b")
+            key: n // (7 if key[2] == "opening" else 10)
+            for key, n in targets.items()
+            if key[0] == "consequence" and key[2] in ("busy", "opening")
         }
         self.pool = []
         self.games = {}
-        self.rejects = Counter()
+        self.rejects = Counter({"duplicate": 0, "mirror or near duplicate": 0})
         self.diversity = Diversity()
         self.coverage = defaultdict(Counter)
         self.density = defaultdict(Counter)
@@ -88,22 +97,22 @@ class Search:
     def offer(self, b, slot, data):
         mode, side, tier = slot
         p = dict(mode=mode, side=side, fen=b.fen(), **data)
-        if tier == "opening":
+        if slot in self.reserve:
             # Reserve space for less frequent causes instead of accepting only hanging pieces.
             needed = [
                 c
                 for c in ("guard", "line")
-                if self.causes[side, c] < self.reserve[side]
+                if self.causes[slot, c] < self.reserve[slot]
             ]
-            left = sum(self.reserve[side] - self.causes[side, c] for c in needed)
+            left = sum(self.reserve[slot] - self.causes[slot, c] for c in needed)
             if self.remaining[slot] <= left and p["cause"] not in needed:
                 return "cause balance"
         reason = self.diversity.screen(p)
         if reason:
             self.rejects[reason] += 1
             return False
-        if tier == "opening":
-            self.causes[side, p["cause"]] += 1
+        if slot in self.reserve:
+            self.causes[slot, p["cause"]] += 1
         self.remaining[slot] -= 1
         self.pool.append(p)
         self.games[p["fen"]] = " ".join(m.uci() for m in b.move_stack)
@@ -134,9 +143,10 @@ class Search:
         slots = []
         if len(caps) == 1 and self.remaining[danger]:
             slots.append(danger)
-        if self.remaining[take] and (
-            2 <= len(caps) <= 4 or (len(caps) == 1 and n <= 6)
-        ):
+        # Save at least half the busy captures for middlegames.
+        if self.remaining[take] > (
+            self.midgame[side] if n == 32 and len(caps) > 1 else 0
+        ) and (2 <= len(caps) <= 4 or (len(caps) == 1 and n <= 6)):
             slots.append(take)
         propose = not caps and self.remaining[lesson]
         if not (slots or propose or self.remaining[mating]):
