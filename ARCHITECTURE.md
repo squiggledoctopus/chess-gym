@@ -11,7 +11,35 @@ flowchart TD
     S -->|Sample rounds and match answers| T["trainer.js · pure helpers"]
     U["app.js · browser UI"] -->|Actions| S
     S -->|Snapshot| U
+    U -->|Cards and names| C["workouts.js · catalog"]
+    S --> C
+    T --> C
+    C --> E["exercises/ · teaching rules"]
 ```
+
+## Adding an exercise
+
+[workouts.js](workouts.js) separates three decisions. Register a definition in `exercises` to make its ID available. Add that ID to the `members` of any workouts that should draw it, including Mixed. List **workout IDs** in `menu` in display order. Registration alone changes neither sampling nor the menu. A hidden workout can still be started by ID.
+
+For example, this plan in `workouts` reuses two existing exercises. Add `"safety"` to `menu` to show one combined card. Removing either individual card leaves this plan intact.
+
+```js
+{
+  id: "safety",
+  name: "Keep your pieces safe",
+  members: ["danger", "consequence"],
+  icon: "danger",
+  benefit: "Spot threats before and after a move.",
+}
+```
+
+1. Define the chess rule and negative fixtures in [rules.test.js](rules.test.js). Implement independent solution enumeration and move checks in [rules.js](rules.js). Keep legal analysis offline. [board.js](board.js) supplies neutral square and piece names.
+2. Follow [mate.js](exercises/mate.js) for move input or [danger.js](exercises/danger.js) for square input. Supply a stable ID matching the bank’s `mode`, name, prompt, tip, tier function and wrong-answer feedback. [consequence.js](exercises/consequence.js) shows proposal previews and custom hints. Both inputs demonstrate one verified move. Multi-move play would need new session transitions and UI tests.
+3. Register the definition, choose memberships and optionally add a standalone plan. Visible plans need a benefit and an icon supported by [app.js](app.js). Exercise titles come from definitions even when no corresponding card exists.
+4. Extend the [offline generator](tools/README.md), search targets and [smoke configuration](tools/smoke.json) for both colours. Add coverage floors in [validate.js](validate.js) and verify tier agreement against independent checks. Review generated content and histories together.
+5. Exercise the new rule in headless sessions and browser tests. [catalog.test.js](catalog.test.js) shows how to inject a test catalog and check membership independently of visibility. Run the [full checks](README.md#verify).
+
+A single-member plan uses two warmups, four choices and four busy positions unless its definition supplies a ten-slot progression. With two to five members, each gets a warmup and a final challenge. Shuffled passes fill intervening choice slots. Larger groups cycle through a shuffled list using the standard tier counts. Above ten members only ten appear per round. Each slot needs a fresh matching position for its assigned colour.
 
 ## During practice
 
@@ -25,7 +53,7 @@ The session keeps progress in memory. Reloading starts fresh. Training needs no 
 | --- | --- |
 | Translate clicks, taps and keyboard input into actions. Render snapshots and manage focus, labels and announcements. | [app.js](app.js), [index.html](index.html), [style.css](style.css), [pieces.js](pieces.js) |
 | Own settings, the round queue, progress, board, selection, previews and feedback. Keep answer handling private. | [session.js](session.js) |
-| Sample a progressive round, match an input to a stored answer, read the starting position and describe the intention behind a proposal. | [trainer.js](trainer.js) |
+| Sample a progressive round and match input to verified answers. | [trainer.js](trainer.js) |
 | Supply starting positions, all accepted moves and their explanations, plus exercise-specific facts such as recaptures and proposed moves. | [puzzles.js](puzzles.js) |
 
 The UI sends an action, then reads a detached `snapshot()`. A snapshot can be rendered repeatedly without advancing the lesson. The learner’s `side` determines board orientation. The separate `turn` tells us who moves next. In Spot the danger, those colours are opposite.

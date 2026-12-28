@@ -43,7 +43,7 @@ In Chromium at 320px, 390px and 1280px, I compared White and Black kings side by
 
 ## Training session API
 
-`session.js` owns the current round, board, selection, comparison, feedback and progression. It calls `trainer.js` for sampling, reading positions, describing intentions and matching answers against the verified data in `puzzles.js`. Offline generation and independent chess.js verification stay outside the runtime. The session expects a verified bank with enough puzzles for the requested settings.
+`session.js` owns the current round, board, selection, comparison, feedback and progression. It calls `trainer.js` for sampling and matching answers against the verified data in `puzzles.js`. Offline generation and independent chess.js verification stay outside the runtime. Exercise definitions supply coaching and input behaviour. The session expects a verified bank with enough puzzles for the requested settings.
 
 `app.js` connects controls to session actions and renders snapshots. It owns keyboard focus, accessible labels, titles and status styling. HTML, CSS and `pieces.js` supply the layout and artwork. A new UI can use the same actions and render its own view without keeping a second queue or deciding which moves are correct.
 
@@ -64,7 +64,7 @@ for (let i = 0; i < session.snapshot().progress.total; i++) {
 JS
 ```
 
-`createSession(bank, options)` copies the bank and starts puzzle one. Options default to `mode: "capture"`, `colour: "w"` and `random: Math.random`. Supply a function returning numbers in [0, 1) for deterministic practice or tests. The example always picks the first available index. Run `node --test session.test.js` to play seeded rounds and check the boards against chess.js.
+`createSession(bank, options)` copies the bank and starts puzzle one. Options default to `mode: "capture"`, `colour: "w"` and `random: Math.random`. The optional `registry` defaults to the [workout catalog](workouts.js). The session’s `mode` selects a workout, while a puzzle’s `mode` identifies an exercise. See [adding an exercise](ARCHITECTURE.md#adding-an-exercise) for membership and menu configuration. Supply a function returning numbers in [0, 1) for deterministic practice or tests. The example always picks the first available index. Run `node --test session.test.js` to play seeded rounds and check the boards against chess.js.
 
 | Action | Behaviour |
 | --- | --- |
