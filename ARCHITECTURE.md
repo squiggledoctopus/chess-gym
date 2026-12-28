@@ -15,7 +15,11 @@ flowchart TD
 
 ## During practice
 
-[app.js](app.js) creates one session with the verified bank and the selected mode and colour. The session keeps progress in memory. Reloading starts fresh. Training needs no backend, build step or runtime chess library. The optional analytics beacon can fail without interrupting play.
+[app.js](app.js) opens on the workout menu. The colour selector holds the preference for this visit. Choosing a card creates a session with the verified bank, mode and colour. The UI displays the session’s current exercise, including the underlying exercise in Mixed. Blunder check maps to `consequence`.
+
+The browser owns screen visibility, scroll and keyboard focus. On phones the board and coaching text scroll above a separate row of actions. Leaving via Workouts discards the session without calling `next()`. At completion, Another workout calls `anotherWorkout()` on the same session. Choose a different workout returns to the menu and releases the session.
+
+The session keeps progress in memory. Reloading starts fresh. Training needs no backend, build step or runtime chess library. The optional analytics beacon can fail without interrupting play.
 
 | Responsibility | Where it lives |
 | --- | --- |

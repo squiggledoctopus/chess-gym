@@ -5,9 +5,28 @@ import { names } from "./trainer.js";
 
 const el = (id) => document.getElementById(id);
 const board = el("board"),
-  mode = el("mode"),
   colour = el("colour");
-const session = createSession(bank, { mode: mode.value, colour: colour.value });
+let session;
+const workoutName = (mode) =>
+  document.querySelector(`[data-mode="${mode}"] strong`).textContent;
+function choose() {
+  session = null;
+  el("train").hidden = el("summary").hidden = true;
+  el("brand").hidden = el("menu").hidden = false;
+  el("welcome").focus();
+  window.scrollTo(0, 0);
+}
+el("back").onclick = el("different").onclick = choose;
+for (const button of document.querySelectorAll("[data-mode]")) {
+  button.onclick = () => {
+    session = createSession(bank, {
+      mode: button.dataset.mode,
+      colour: colour.value,
+    });
+    el("menu").hidden = true;
+    render(true);
+  };
+}
 const colourName = (side) => (side === "w" ? "White" : "Black");
 const lessonTitles = {
   before: "Predict the reply",
@@ -61,47 +80,57 @@ function draw({ board: position, highlight }) {
 function render(newPuzzle) {
   const state = session.snapshot();
   const { settings, progress, exercise, phase, feedback } = state;
-  mode.value = settings.mode;
-  colour.value = settings.colour;
   const complete = phase === "complete";
-  el("summary").hidden = !complete;
-  board.hidden = complete;
-  el("turn").hidden = complete;
-  document.querySelector("article").hidden = complete;
+  el("brand").hidden = el("summary").hidden = !complete;
+  el("train").hidden = complete;
   if (complete) {
     el("side").textContent = "";
     el("practice").textContent = state.reps
       ? `${state.reps} ${state.reps === 1 ? "rep" : "reps"} practised. Every rep helps you learn!`
       : "Ready when you are. Try a hint or explore an answer next time.";
     el("done").focus();
+    window.scrollTo(0, 0);
     return;
   }
-  el("progress").textContent =
-    `Exercise ${progress.current} of ${progress.total}`;
+  if (newPuzzle)
+    el("step").textContent = `${progress.current} of ${progress.total}`;
   el("next").textContent =
-    progress.current === progress.total ? "Finish workout" : "Next puzzle  →";
-  el("side").textContent =
-    settings.colour === "both" ? "You: " + colourName(state.side) : "";
+    progress.current === progress.total ? "Finish workout" : "Next exercise →";
+  el("side").textContent = "You: " + colourName(state.side);
+  el("workout").textContent = workoutName(settings.mode);
+  el("title").hidden = settings.mode !== "mixed" && exercise !== "consequence";
   el("title").textContent =
     settings.mode === "consequence"
       ? lessonTitles[phase]
-      : mode.querySelector(`[value="${exercise}"]`).text;
+      : workoutName(exercise);
+  el("prompt").hidden = !state.turn;
   el("prompt").textContent = state.prompt;
   el("turn").textContent = state.turn
     ? colourName(state.turn) + " to move"
     : exercise === "mate"
       ? "Checkmate"
-      : "Capture shown";
+      : "";
   el("preview").hidden = exercise !== "consequence";
   el("before").setAttribute("aria-pressed", String(phase === "before"));
   el("after").setAttribute("aria-pressed", String(phase === "after"));
 
   if (newPuzzle) buildBoard(state.order);
   draw(state);
+  if (newPuzzle) {
+    board.firstElementChild.focus({ preventScroll: true });
+    el("scroll").scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
   const status = el("feedback");
   status.classList.toggle("good", phase === "solved");
   if (state.turn || status.textContent !== feedback.text)
     status.textContent = feedback.text;
+  // Reveal coaching below the board without moving the action row.
+  if (
+    !newPuzzle &&
+    ["solved", "revealed", "wrong", "recapture", "hint"].includes(feedback.kind)
+  )
+    status.scrollIntoView({ block: "nearest" });
 }
 
 board.onfocusin = (e) => {
@@ -123,17 +152,8 @@ board.onkeydown = (e) => {
 
 el("before").onclick = handle(() => session.preview("before"));
 el("after").onclick = handle(() => session.preview("after"));
-el("hint").onclick = handle(session.hint);
-el("show").onclick = handle(session.showAnswer);
-el("retry").onclick = handle(session.retry);
-el("again").onclick = () => {
-  session.anotherWorkout();
-  render(true);
-  board.firstElementChild.focus();
-};
-el("next").onclick = handle(session.next, true);
-mode.onchange = colour.onchange = handle(
-  () => session.configure({ mode: mode.value, colour: colour.value }),
-  true,
-);
-render(true);
+el("hint").onclick = handle(() => session.hint());
+el("show").onclick = handle(() => session.showAnswer());
+el("retry").onclick = handle(() => session.retry());
+el("again").onclick = handle(() => session.anotherWorkout(), true);
+el("next").onclick = handle(() => session.next(), true);
