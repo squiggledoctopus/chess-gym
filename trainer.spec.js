@@ -507,3 +507,32 @@ for (const [width, height] of [
     await fits();
   });
 }
+
+test("Mixed identifies an exercise even without a dedicated menu card", async ({
+  page,
+}) => {
+  await page.route("**/workouts.js", async (route) => {
+    await route.fulfill({
+      contentType: "text/javascript",
+      body: `
+    import {createCatalog,exercises,workouts} from "./workouts.js?defaults";
+    export const catalog=createCatalog(exercises, workouts, ["mixed"]);
+    `,
+    });
+  });
+  await page.goto("./");
+  await expect(page.locator("#choices button")).toHaveCount(1);
+  await start(page, "mixed");
+  const puzzle = identify(bank, await readBoard(page), "w");
+  const labels = {
+    capture: "Spot the capture",
+    danger: "Spot the danger",
+    mate: "Checkmate in one",
+    consequence: "Blunder check",
+  };
+  await expect(page.locator("#title")).toHaveText(labels[puzzle.mode]);
+  await page.click("#show");
+  await expect(page.getByRole("status")).toContainText(
+    Object.values(puzzle.answers)[0],
+  );
+});

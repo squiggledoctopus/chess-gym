@@ -20,6 +20,7 @@
 - Read [ARCHITECTURE.md](ARCHITECTURE.md) for the module map and worked example. Use relative paths for static hosting on GitHub Pages. Avoid unnecessary backends or external services. Training must work when analytics is blocked.
 - Keep one source of training state in `session.js`. It must run in Node without the DOM, storage or network. Use the existing [session actions and snapshots](README.md#training-session-api).
 - Keep `app.js` responsible for input, rendering and accessibility. Never infer a solution from the displayed board, CSS or feedback text. Keep sampling and answer matching in the pure helpers in `trainer.js`.
+- Keep teaching behaviour in `exercises/`. In `workouts.js`, register exercises, choose workout members and order visible cards independently. Test exercises without standalone cards. Keep offline checks independent of teaching logic.
 - Follow the [offline pipeline](tools/README.md) for puzzle changes. Keep `puzzles.js` and `games.json` in sync. Keep histories, generators and chess.js out of the browser. Preserve independent validation and negative fixtures even when quotas are hard to reach.
 
 ## Development workflow

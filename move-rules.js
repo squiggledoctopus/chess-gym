@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { names } from "./trainer.js";
+import { names } from "./board.js";
 
 export function explanation(cause, move, reply) {
   const piece = names[move.piece],

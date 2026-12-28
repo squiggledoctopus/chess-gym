@@ -1,120 +1,94 @@
-export const names = {
-  p: "pawn",
-  b: "bishop",
-  r: "rook",
-  q: "queen",
-  k: "king",
-  n: "knight",
-};
-export function squares(fen) {
-  const rows = fen
-    .split(" ")[0]
-    .replaceAll("/", "")
-    .replace(/\d/g, (d) => ".".repeat(Number(d)));
-  return Object.fromEntries(
-    [...rows].map((p, i) => ["abcdefgh"[i % 8] + (8 - Math.floor(i / 8)), p]),
-  );
-}
-function shuffled(items, random) {
-  const copy = items.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
+import { catalog } from "./workouts.js";
+import { shuffled } from "./exercises/shared.js";
+export { names, squares } from "./board.js";
+export { intention } from "./exercises/consequence.js";
 
-function schedule(mode, random) {
-  const slots = [];
-  function add(mode, tier, count = 1, cause) {
-    for (let i = 0; i < count; i++) slots.push({ mode, tier, cause });
+const size = 10;
+const standard = [
+  "warmup",
+  "warmup",
+  "choice",
+  "choice",
+  "choice",
+  "choice",
+  "busy",
+  "busy",
+  "busy",
+  "busy",
+];
+
+function schedule(members, random, registry) {
+  if (members.length === 1) {
+    const [mode] = members;
+    const slots =
+      registry.exercise(mode).progression?.(random) ??
+      standard.map((tier) => ({ tier }));
+    if (slots.length !== size) throw Error("Expected ten exercises");
+    return slots.map((slot) => ({ ...slot, mode }));
   }
-  if (mode === "mixed") {
-    const modes = ["capture", "danger", "mate", "consequence"];
-    for (const m of shuffled(modes, random)) add(m, "warmup");
-    for (const m of shuffled(modes, random).slice(0, 2)) add(m, "choice");
-    for (const m of shuffled(modes, random)) {
-      add(m, m === "consequence" && random() < 0.5 ? "opening" : "busy");
-    }
-  } else if (mode === "consequence") {
-    add(mode, "warmup");
-    add(mode, "choice", 2);
-    add(mode, "busy", 2);
-    // Reserve each cause before drawing freely from the remaining openings.
-    for (const cause of shuffled(["unsafe", "line", "guard"], random))
-      add(mode, "opening", 1, cause);
-    add(mode, "opening", 2);
+  // Reserve one early and one late slot per member while they fit.
+  // Larger groups use a shuffled cycle so nobody repeats before all have a turn.
+  const slots = [];
+  const add = (mode, tier) => {
+    const exercise = registry.exercise(mode);
+    if (tier === "busy" && exercise.busyTier) tier = exercise.busyTier(random);
+    slots.push({ mode, tier });
+  };
+  if (members.length > size / 2) {
+    const cycle = shuffled(members, random);
+    standard.forEach((tier, i) => add(cycle[i % cycle.length], tier));
   } else {
-    add(mode, "warmup", 2);
-    add(mode, "choice", 4);
-    add(mode, "busy", 4);
+    for (const m of shuffled(members, random)) add(m, "warmup");
+    const middle = size - 2 * members.length;
+    for (let i = 0; i < middle; i += members.length) {
+      for (const m of shuffled(members, random).slice(0, middle - i))
+        add(m, "choice");
+    }
+    for (const m of shuffled(members, random)) add(m, "busy");
   }
   return slots;
 }
-
-export function round(bank, mode, side = "both", random = Math.random) {
+export function round(
+  bank,
+  mode,
+  side = "both",
+  random = Math.random,
+  registry = catalog,
+) {
+  const { members } = registry.workout(mode);
   const colours = side === "both" ? shuffled(["w", "b"], random) : [side];
   const result = [];
-  for (const slot of schedule(mode, random)) {
+  for (const slot of schedule(members, random, registry)) {
     const colour = colours[result.length % colours.length];
+    const { tier, variety } = registry.exercise(slot.mode);
     const pool = bank.filter(
       (p) =>
         p.mode === slot.mode &&
         p.side === colour &&
-        trainingTier(p) === slot.tier &&
+        tier(p) === slot.tier &&
         (!slot.cause || slot.cause === p.cause) &&
-        !result.includes(p),
+        !result.some((other) => other.fen === p.fen),
     );
     if (!pool.length)
-      throw Error("Insufficient puzzles for " + slot.mode + " " + slot.tier);
-    const fresh =
-      slot.mode === "consequence"
-        ? pool.filter(
-            (p) => !result.some((other) => other.proposal === p.proposal),
-          )
-        : pool;
+      throw Error(
+        `Insufficient puzzles for ${slot.mode} ${colour} ${slot.tier}`,
+      );
+    const fresh = variety
+      ? pool.filter(
+          (p) =>
+            !result.some(
+              (other) => other.mode === p.mode && variety(other) === variety(p),
+            ),
+        )
+      : pool;
     const choices = fresh.length ? fresh : pool;
     result.push(choices[Math.floor(random() * choices.length)]);
   }
   return result;
 }
-function trainingTier(p) {
-  if (p.mode === "capture") return p.tier;
-  const count = p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;
-  if (p.mode === "consequence" && count === 32) return "opening";
-  return count <= 5 ? "warmup" : count <= 7 ? "choice" : "busy";
-}
-export function answer(p, input) {
-  return Object.keys(p.answers).find((move) =>
-    p.mode === "danger" || p.mode === "consequence"
-      ? move.slice(2) === input
-      : move === input,
+export function answer(p, input, registry = catalog) {
+  const { input: kind } = registry.exercise(p.mode);
+  return Object.keys(p.answers).find(
+    (move) => (kind === "square" ? move.slice(2) : move) === input,
   );
-}
-
-// Describe the intended benefit without revealing the opponent's reply.
-export function intention(p) {
-  const from = p.proposal.slice(0, 2),
-    to = p.proposal.slice(2);
-  const board = squares(p.fen);
-  const piece = (sq) => names[board[sq].toLowerCase()];
-  const start = `You could move your ${piece(from)} from ${from} to ${to}`;
-  switch (p.plan.kind) {
-    case "escape":
-      return `${start} to get it out of attack.`;
-    case "centralise":
-      return `${start} to control more squares from the centre.`;
-    case "develop":
-      return `${start} to bring it into play near the centre.`;
-    case "passed":
-      return `${start}, one step closer to promotion.`;
-    case "centre":
-      return `${start} to put two pawns in the centre.`;
-    case "bishop":
-      return `${start} to make room for your bishop on ${from}.`;
-    case "attack": {
-      const targets = p.plan.targets.map((sq) => `their ${piece(sq)} on ${sq}`);
-      return `${start} to ${targets.length === 2 ? "fork" : "attack"} ${targets.join(" and ")}.`;
-    }
-  }
 }

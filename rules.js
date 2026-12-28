@@ -1,7 +1,7 @@
 import { preview, verifyConsequence } from "./move-rules.js";
 import { Chess } from "chess.js";
 import assert from "node:assert/strict";
-import { names } from "./trainer.js";
+import { names } from "./board.js";
 
 export const mates = (game) =>
   game.moves({ verbose: true }).filter((m) => m.san.endsWith("#"));
@@ -54,6 +54,79 @@ function verifyChoices(game, p, captures, solutions) {
   }
 }
 
+function verifyMate(game, p, m) {
+  const piece = names[m.piece];
+
+  assert(game.isCheckmate());
+  assert.equal(
+    p.answers[m.lan],
+    `The ${piece} moves from ${m.from} to ${m.to}. The king is in check with no legal escape.`,
+  );
+}
+function verifyCapture(game, p, m, context) {
+  const piece = names[m.piece];
+
+  assert(!game.isGameOver() && !game.isCheck());
+  assert(
+    !game
+      .moves({ verbose: true })
+      .some(
+        (r) =>
+          r.promotion ||
+          r.captured ||
+          r.san.includes("+") ||
+          r.san.includes("#"),
+      ),
+  );
+  if (!context)
+    assert.equal(
+      p.answers[m.lan],
+      `${p.side !== m.color ? "Their" : "Your"} ${piece} on ${m.from} takes the unguarded ${names[m.captured]} on ${m.to}. ${p.side !== m.color ? "You" : "They"} cannot take it back.`,
+    );
+}
+function captureSolutions(game, wins) {
+  assert.equal(wins.length, 0);
+  return free(game);
+}
+const captureChecks = {
+  solutions: captureSolutions,
+  verifyMove: verifyCapture,
+};
+
+// Offline dispatch is deliberately independent of the runtime exercise definitions.
+const validators = {
+  capture: {
+    ...captureChecks,
+    check(game, p, moves, solutions) {
+      verifyChoices(
+        game,
+        p,
+        moves.filter((m) => m.isCapture()),
+        solutions,
+      );
+    },
+  },
+  danger: {
+    ...captureChecks,
+    opponent: true,
+    check(game, p, moves) {
+      assert.equal(moves.filter((m) => m.isCapture()).length, 1);
+    },
+  },
+  mate: { solutions: (game, wins) => wins, verifyMove: verifyMate },
+  consequence: {
+    ...captureChecks,
+    prepare(game, p, moves) {
+      assert(!moves.some((m) => m.isCapture()), "competing initial capture");
+      return preview(game, p);
+    },
+    check(game, p, moves, solutions, context) {
+      verifyConsequence(context, p, solutions);
+    },
+  },
+};
+export const verifiedModes = Object.keys(validators);
+
 export function verify(p, history) {
   const game = new Chess();
   for (const u of history.split(" ")) {
@@ -62,9 +135,10 @@ export function verify(p, history) {
   }
   assert.equal(game.fen(), p.fen);
   assert(!game.isGameOver() && !game.isCheck());
-  assert(["capture", "danger", "mate", "consequence"].includes(p.mode));
+  assert(Object.hasOwn(validators, p.mode), "unknown exercise");
+  const rules = validators[p.mode];
   assert(["w", "b"].includes(p.side));
-  const danger = p.mode === "danger";
+  const danger = !!rules.opponent;
   assert.equal(game.turn() !== p.side, danger);
   const moves = game.moves({ verbose: true });
   assert(
@@ -77,50 +151,17 @@ export function verify(p, history) {
     ),
   );
   const wins = mates(game);
-  if (p.mode === "consequence")
-    assert(!moves.some((m) => m.isCapture()), "competing initial capture");
-  const context = p.mode === "consequence" ? preview(game, p) : null;
-  const solutions = p.mode === "mate" ? wins : free(game);
+  const context = rules.prepare?.(game, p, moves);
+  const solutions = rules.solutions(game, wins);
   assert(solutions.length, "no solution");
-  if (p.mode !== "mate") {
-    assert.equal(wins.length, 0);
-    const captures = moves.filter((m) => m.isCapture());
-    if (context) verifyConsequence(context, p, solutions);
-    else if (danger) assert.equal(captures.length, 1);
-    else verifyChoices(game, p, captures, solutions);
-  }
+  rules.check?.(game, p, moves, solutions, context);
   assert.deepEqual(
     Object.keys(p.answers).sort(),
     solutions.map((m) => m.lan).sort(),
   );
   for (const m of solutions) {
-    const piece = names[m.piece];
     game.move(m);
-    if (p.mode === "mate") {
-      assert(game.isCheckmate());
-      assert.equal(
-        p.answers[m.lan],
-        `The ${piece} moves from ${m.from} to ${m.to}. The king is in check with no legal escape.`,
-      );
-    } else {
-      assert(!game.isGameOver() && !game.isCheck());
-      assert(
-        !game
-          .moves({ verbose: true })
-          .some(
-            (r) =>
-              r.promotion ||
-              r.captured ||
-              r.san.includes("+") ||
-              r.san.includes("#"),
-          ),
-      );
-      if (!context)
-        assert.equal(
-          p.answers[m.lan],
-          `${danger ? "Their" : "Your"} ${piece} on ${m.from} takes the unguarded ${names[m.captured]} on ${m.to}. ${danger ? "You" : "They"} cannot take it back.`,
-        );
-    }
+    rules.verifyMove(game, p, m, context);
     game.undo();
   }
 }
