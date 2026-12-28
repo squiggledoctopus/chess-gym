@@ -66,11 +66,27 @@ for (const width of [320, 390, 1280]) {
             ([sq, , piece]) => !piece && !p.answers[from + sq],
           )[0];
           if (lesson) {
+            if (mode === "consequence")
+              await expect(page.locator("#title")).toHaveText(
+                "Predict the reply",
+              );
+            await expect(page.locator("#before")).toHaveAttribute(
+              "aria-pressed",
+              "true",
+            );
             const before = await readBoard(page);
             expect(before).toEqual(expectedBoard(new Chess(p.fen), side));
             await expect(cell(p.proposal.slice(0, 2))).toHaveClass(/selected/);
             await expect(cell(p.proposal.slice(2))).toHaveClass(/target/);
             await page.click("#after");
+            if (mode === "consequence")
+              await expect(page.locator("#title")).toHaveText(
+                "Find the danger",
+              );
+            await expect(page.locator("#after")).toHaveAttribute(
+              "aria-pressed",
+              "true",
+            );
             expect(await readBoard(page)).toEqual(
               expectedBoard(new Chess(p.after), side),
             );
@@ -93,6 +109,9 @@ for (const width of [320, 390, 1280]) {
           await expect(status).toContainText("Look");
           await page.click("#show");
           await expect(status).toContainText(Object.values(p.answers)[0]);
+          if (mode === "consequence")
+            await expect(page.locator("#title")).toHaveText("The reply");
+          await expect(status).not.toHaveClass(/good/);
           await page.click("#retry");
           if (lesson) {
             expect(await readBoard(page)).toEqual(
@@ -102,6 +121,7 @@ for (const width of [320, 390, 1280]) {
           } else if (!danger) await click(from);
           await click(to);
           await expect(status).toHaveText("Well spotted! " + explanation);
+          await expect(status).toHaveClass(/good/);
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth),
           ).toBe(width);
@@ -128,8 +148,10 @@ test("keyboard navigation and selection", async ({ page }) => {
   const side = "White";
   const own = page.locator('button[aria-label*="' + side + '"]').first();
   await own.press("Enter");
+  await expect(own).toBeFocused();
   await expect(own).toHaveAttribute("aria-pressed", "true");
   await own.press("Space");
+  await expect(own).toBeFocused();
   await expect(own).toHaveAttribute("aria-pressed", "false");
 });
 
@@ -200,6 +222,9 @@ for (const pref of ["w", "b", "both"])
       );
       const [move, explanation] = Object.entries(puzzle.answers)[0];
       if (puzzle.proposal) {
+        await expect(page.locator("#title")).toHaveText(
+          "What's wrong with this move?",
+        );
         await expect(page.locator("#prompt")).toHaveText(intention(puzzle));
         game.move(puzzle.proposal);
         await page.locator("#after").press("Enter");

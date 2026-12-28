@@ -1,103 +1,30 @@
 import { pieceSVG } from "./pieces.js";
 import bank from "./puzzles.js";
-import { round, answer, names, squares, intention } from "./trainer.js";
+import { createSession } from "./session.js";
+import { names } from "./trainer.js";
+
 const el = (id) => document.getElementById(id);
 const board = el("board"),
-  mode = el("mode");
-const prompts = {
-  capture:
-    "Choose your piece, then take an enemy piece they can’t win straight back.",
-  danger:
-    "Your opponent moves next. Tap one of your pieces they can take for free.",
-  mate: "Choose your piece, then its destination to give checkmate in one move.",
+  mode = el("mode"),
+  colour = el("colour");
+const session = createSession(bank, { mode: mode.value, colour: colour.value });
+const colourName = (side) => (side === "w" ? "White" : "Black");
+const lessonTitles = {
+  before: "Predict the reply",
+  after: "Find the danger",
+  solved: "The reply",
+  revealed: "The reply",
 };
-const tips = {
-  capture: "Look for an enemy piece with no one guarding it.",
-  danger:
-    "Follow the paths of enemy pieces. Which of yours is unguarded and in reach?",
-  mate: "Look for a check that covers the king’s last escape squares.",
-};
-const colour = (side) => (side === "w" ? "White" : "Black");
-const owner = (p) => (p === p.toUpperCase() ? "w" : "b");
-let queue, puzzle, position, selected, finished, index, order;
-function say(text, good = false) {
-  el("feedback").classList.toggle("good", good);
-  el("feedback").textContent = text;
-}
-function draw(from, to) {
-  for (const cell of board.children) {
-    const sq = cell.dataset.square,
-      p = position[sq],
-      type = p.toLowerCase();
-    cell.classList.toggle("selected", sq === from);
-    cell.classList.toggle("target", sq === to);
 
-    cell.setAttribute("aria-pressed", String(sq === from));
-    cell.setAttribute(
-      "aria-label",
-      sq + " " + (p === "." ? "empty" : colour(owner(p)) + " " + names[type]),
-    );
-    cell.querySelector(".piece").innerHTML = pieceSVG(p);
-  }
+function handle(action, newPuzzle = false) {
+  return () => {
+    action();
+    render(newPuzzle);
+  };
 }
-let afterMove = false;
-const hints = {
-  unsafe: "Look at the landing square. Which enemy pieces attack it?",
-  guard: "Look at what the moving piece used to guard. Who attacks it now?",
-  line: "Look along the lines through the empty starting square. What’s behind it?",
-};
-function compare(after) {
-  afterMove = after;
-  if (mode.value === "consequence")
-    el("title").textContent = after ? "Find the danger" : "Predict the reply";
-  finished = false;
-  const fen = after ? puzzle.after : puzzle.fen;
-  position = squares(fen);
-  const from = puzzle.proposal.slice(0, 2),
-    to = puzzle.proposal.slice(2);
-  const piece = names[position[after ? to : from].toLowerCase()];
-  el("turn").textContent = colour(fen.split(" ")[1]) + " to move";
-  el("before").setAttribute("aria-pressed", String(!after));
-  el("after").setAttribute("aria-pressed", String(after));
-  el("prompt").textContent = after
-    ? `Your ${piece} moves from ${from} to ${to}. Which of your pieces can they now take for free?`
-    : intention(puzzle);
-  draw(from, to);
-  say(
-    after
-      ? "Your opponent moves next. Tap the piece in danger."
-      : "What could they take? Tap After to try the move.",
-  );
-}
-el("before").onclick = () => compare(false);
-el("after").onclick = () => compare(true);
 
-function reset() {
-  el("preview").hidden = puzzle.mode !== "consequence";
-  if (puzzle.mode === "consequence") return compare(false);
-  position = squares(puzzle.fen);
-  finished = false;
-  el("turn").textContent = colour(puzzle.fen.split(" ")[1]) + " to move";
-  selected = null;
-  draw();
-  say(tips[puzzle.mode]);
-}
-function next() {
-  if (!queue?.length) {
-    queue = round(bank, mode.value, el("colour").value);
-    index = 0;
-  }
-  puzzle = queue.shift();
-  el("progress").textContent = ++index + " / " + (index + queue.length);
-  el("title").textContent = mode.querySelector(
-    '[value="' + puzzle.mode + '"]',
-  ).text;
-  el("prompt").textContent = prompts[puzzle.mode] ?? "";
-  el("side").textContent =
-    el("colour").value === "both" ? "You: " + colour(puzzle.side) : "";
-
-  order = Object.keys(squares(puzzle.fen));
-  if (puzzle.side === "b") order.reverse();
+// Rebuild only between puzzles so selection and feedback preserve keyboard focus.
+function buildBoard(order) {
   board.replaceChildren();
   order.forEach((sq, i) => {
     const cell = document.createElement("button");
@@ -108,16 +35,64 @@ function next() {
       "<span class='piece'></span>" +
       (i % 8 === 0 ? "<b>" + sq[1] + "</b>" : "") +
       (i >= 56 ? '<b class="file">' + sq[0] + "</b>" : "");
-    cell.onclick = () => choose(sq);
+    cell.onclick = handle(() => session.select(sq));
     board.append(cell);
   });
-  reset();
 }
+
+function draw({ board: position, highlight }) {
+  for (const cell of board.children) {
+    const sq = cell.dataset.square,
+      p = position[sq];
+    const owner = p === p.toUpperCase() ? "White" : "Black";
+    cell.classList.toggle("selected", sq === highlight.from);
+    cell.classList.toggle("target", sq === highlight.to);
+    cell.setAttribute("aria-pressed", String(sq === highlight.from));
+    cell.setAttribute(
+      "aria-label",
+      sq + " " + (p === "." ? "empty" : owner + " " + names[p.toLowerCase()]),
+    );
+    const slot = cell.querySelector(".piece");
+    if ((slot.firstElementChild?.dataset.piece ?? ".") !== p)
+      slot.innerHTML = pieceSVG(p);
+  }
+}
+
+function render(newPuzzle) {
+  const state = session.snapshot();
+  const { settings, progress, exercise, phase, feedback } = state;
+  mode.value = settings.mode;
+  colour.value = settings.colour;
+  el("progress").textContent = progress.current + " / " + progress.total;
+  el("side").textContent =
+    settings.colour === "both" ? "You: " + colourName(state.side) : "";
+  el("title").textContent =
+    settings.mode === "consequence"
+      ? lessonTitles[phase]
+      : mode.querySelector(`[value="${exercise}"]`).text;
+  el("prompt").textContent = state.prompt;
+  el("turn").textContent = state.turn
+    ? colourName(state.turn) + " to move"
+    : exercise === "mate"
+      ? "Checkmate"
+      : "Capture shown";
+  el("preview").hidden = exercise !== "consequence";
+  el("before").setAttribute("aria-pressed", String(phase === "before"));
+  el("after").setAttribute("aria-pressed", String(phase === "after"));
+
+  if (newPuzzle) buildBoard(state.order);
+  draw(state);
+  const status = el("feedback");
+  status.classList.toggle("good", phase === "solved");
+  if (state.turn || status.textContent !== feedback.text)
+    status.textContent = feedback.text;
+}
+
 board.onfocusin = (e) => {
   for (const cell of board.children) cell.tabIndex = cell === e.target ? 0 : -1;
 };
 board.onkeydown = (e) => {
-  const i = order.indexOf(e.target.dataset.square);
+  const i = [...board.children].indexOf(e.target);
   const delta = {
     ArrowUp: -8,
     ArrowDown: 8,
@@ -129,100 +104,15 @@ board.onkeydown = (e) => {
     board.children[i + delta]?.focus();
   }
 };
-function reveal(move, solved) {
-  const from = move.slice(0, 2),
-    to = move.slice(2);
-  finished = true;
-  if (puzzle.mode === "consequence") {
-    if (mode.value === "consequence") el("title").textContent = "The reply";
-    el("prompt").textContent = "Here’s how your opponent can reply.";
-    el("after").setAttribute("aria-pressed", "false");
-  }
-  el("turn").textContent =
-    puzzle.mode === "mate" ? "Checkmate" : "Capture shown";
-  position[to] = position[from];
-  position[from] = ".";
-  draw(from, to);
-  say(
-    (solved ? "Well spotted! " : "Here’s one way. ") + puzzle.answers[move],
-    solved,
-  );
-}
-function choose(sq) {
-  if (finished) return;
-  if (puzzle.mode === "consequence") {
-    if (!afterMove) return say("Tap After to see the move first.");
-    const reply = answer(puzzle, sq);
-    if (reply) return reveal(reply, true);
-    return say("Try again. " + hints[puzzle.cause]);
-  }
-  const friendly = position[sq] !== "." && owner(position[sq]) === puzzle.side;
-  const danger = puzzle.mode === "danger";
-  if (!danger && friendly) {
-    selected = selected === sq ? null : sq;
-    draw(selected);
-    say(
-      selected
-        ? names[position[sq].toLowerCase()] +
-            " on " +
-            sq +
-            " selected. Choose a destination."
-        : tips[puzzle.mode],
-    );
-    return;
-  }
-  if (danger && friendly && position[sq].toLowerCase() === "k")
-    return say("The king is safe here. Look for another piece they can take.");
-  if (danger ? !friendly : !selected)
-    return say("Choose one of your " + colour(puzzle.side) + " pieces first.");
-  const move = answer(puzzle, danger ? sq : selected + sq);
-  if (move) return reveal(move, true);
-  const reply = puzzle.recaptures?.[selected + sq]?.[0];
-  if (reply) {
-    const from = reply.slice(0, 2);
-    const defender = names[position[from].toLowerCase()];
-    const piece = names[position[selected].toLowerCase()];
-    return say(
-      `That capture is legal, but their ${defender} on ${from} can take your ${piece} back on ${sq}. Try another capture.`,
-    );
-  }
-  say(
-    danger
-      ? "That piece isn’t hanging. " + tips.danger
-      : puzzle.mode === "mate"
-        ? "That doesn’t deliver legal checkmate. " + tips.mate
-        : position[sq] === "."
-          ? "That square is empty. Look for an enemy piece."
-          : "That isn’t a legal free capture. Try tracing a different path.",
-  );
-}
-el("hint").onclick = () => {
-  if (puzzle.mode === "consequence") {
-    compare(true);
-    return say(hints[puzzle.cause]);
-  }
-  reset();
-  const from = Object.keys(puzzle.answers)[0].slice(0, 2);
-  if (puzzle.mode !== "danger") selected = from;
-  draw(from);
-  say(
-    "Look at the " +
-      names[position[from].toLowerCase()] +
-      " on " +
-      from +
-      ". " +
-      (puzzle.mode === "danger" ? "What can it take?" : tips[puzzle.mode]),
-  );
-};
-el("show").onclick = () => {
-  if (puzzle.mode === "consequence") compare(true);
-  else reset();
-  reveal(Object.keys(puzzle.answers)[0], false);
-};
-el("retry").onclick = reset;
-el("next").onclick = next;
-mode.onchange = el("colour").onchange = () => {
-  queue = [];
-  next();
-};
-next();
+
+el("before").onclick = handle(() => session.preview("before"));
+el("after").onclick = handle(() => session.preview("after"));
+el("hint").onclick = handle(session.hint);
+el("show").onclick = handle(session.showAnswer);
+el("retry").onclick = handle(session.retry);
+el("next").onclick = handle(session.next, true);
+mode.onchange = colour.onchange = handle(
+  () => session.configure({ mode: mode.value, colour: colour.value }),
+  true,
+);
+render(true);
