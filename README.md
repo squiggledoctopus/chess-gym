@@ -4,6 +4,12 @@ A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spo
 
 See [Architecture](ARCHITECTURE.md) for the module map, a worked example and guidance on where to make changes.
 
+## Workouts
+
+Each workout has ten exercises. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next puzzle. A hint or an unanswered skip on its own earns no rep.
+
+Take as long as you like on exercise ten. Choose **Finish workout** to see how many reps you practised. **Another workout** samples ten more exercises with the same settings. Changing either selector starts fresh, even mid-workout. Progress lives only in memory.
+
 ## Run locally
 
 From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and an original octopus mark. The optional Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
@@ -62,19 +68,20 @@ JS
 | `hint()` | Restore the starting position with a clue, or open After with a clue. |
 | `showAnswer()` | Demonstrate the first verified move without marking it solved. |
 | `retry()` | Restart the current puzzle without advancing. |
-| `next()` | Advance even if unanswered. After ten, sample a fresh round. |
+| `next()` | Advance even if unanswered. On exercise ten, enter the summary phase. |
+| `anotherWorkout()` | Reset reps and sample a new workout with the current settings. |
 
 Call `snapshot()` initially and after an action. It returns a detached copy. `settings` and `progress.current` (one-based) / `progress.total` describe the round. `exercise`, learner `side` and starting `fen` identify the puzzle even in Mixed. `board` maps squares to FEN symbols or `.` for empty. `order` runs from the top left to the bottom right in the learner’s orientation. `turn` is the side to move, or `null` after a demonstration. `highlight.from` and `highlight.to` can indicate a proposal, hint or demonstration even when no piece is `selected`.
 
-The `phase` is `play`, `before`, `after`, `solved` or `revealed`. Ordinary selections stop at either completed phase. As in the original UI, Hint and the comparison controls can reopen a completed exercise. The `prompt` and `feedback.text` contain the existing learner copy. `feedback.kind` distinguishes instruction, selection, wrong answer (`wrong`), recapture, hint, solved and revealed. Recaptures include the attempted `move` and a legal `reply`. Completed attempts include the demonstrated `move` and its verified `explanation`.
+During an exercise, `phase` is `play`, `before`, `after`, `solved` or `revealed`. Ordinary selections stop at either completed phase. As in the original UI, Hint and the comparison controls can reopen a completed exercise. The `prompt` and `feedback.text` contain the existing learner copy. `feedback.kind` distinguishes instruction, selection, wrong answer (`wrong`), recapture, hint, solved and revealed. Recaptures include the attempted `move` and a legal `reply`. Completed attempts include the demonstrated `move` and its verified `explanation`.
 
-Future scoring can observe action transitions inside the session, distinguishing a first solve from a reveal, hint or repeat attempt. Count transitions once per puzzle, since multiple renders can read the same snapshot. No scoring or storage is implemented.
+The snapshot’s `reps` counts distinct exercises solved or revealed in this workout. At `phase: "complete"`, read `reps`, `settings` and `progress` for the summary. Board, prompt and feedback are absent. Only `anotherWorkout()` and `configure()` can leave the summary.
 
 ## Puzzle bank
 
 The bank contains **400 verified puzzles** from simulated games and hand-crafted lines. Each of the four modes has 50 positions for White and 50 for Black. Mixed draws from these same positions. All 80 earlier exercises and histories are preserved.
 
-Every round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Changing either selector, advancing past puzzle ten or reloading starts a fresh random sample. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
+Every round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Changing either selector, choosing Another workout or reloading starts a fresh random sample. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
 
 - **Mixed** starts with one warmup per mode, adds an intermediate exercise from two randomly chosen modes and ends with a busier example per mode. Each mode appears two or three times. The final proposed move can come from an opening.
 - **Spot the danger** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.

@@ -36,6 +36,12 @@ In a [tested capture exercise](session.test.js), White’s queen on g5 can take 
 
 **Show answer** uses the first verified move and enters `revealed`. Both completed phases ignore ordinary square selections. Hint, Retry and the proposal comparison controls can reopen a puzzle. The [session API](README.md#training-session-api) documents each action and includes a runnable headless round.
 
+## Workout lifecycle
+
+One sampled round is one workout. The session tracks completed exercise indices in a private set. Solving and Show answer both reach the same verified demonstration and add the current index. Retries, hints and preview changes rebuild exercise state while preserving that set. Reading a snapshot or skipping ahead adds nothing.
+
+The position in the workout (`progress.current`) and completed practice (`reps`) are independent. Advancing from exercise ten enters `complete` and leaves the count available for the summary. The browser renders that count and manages focus. Starting another workout or changing settings samples a fresh round and clears the set. There is no persistent history or accuracy score.
+
 ## Before a puzzle reaches the browser
 
 1. [The offline pipeline](tools/README.md) searches simulated games with a seed, quotas and a search budget. It exports candidates, move histories and a quality report. Review the teaching idea as well as the numbers. A legal move can still make a poor lesson.
@@ -49,8 +55,8 @@ The validator establishes correctness under the [exercise rules](README.md#puzzl
 | Change | Starting point | Check |
 | --- | --- | --- |
 | Layout, pieces, input or accessibility | Browser UI and artwork | [Browser tests](trainer.spec.js) |
-| Hints, retries or future scoring | Session transitions. A score based on first solves could distinguish a solve from a reveal or a repeat attempt. | [Headless tests](session.test.js) |
+| Hints, retries or workout participation | Session transitions and the shared demonstration path. | [Headless tests](session.test.js) |
 | Round balance or future adaptive practice | The sampler in `trainer.js`. A future session could pass in selection criteria based on earlier attempts. | [Seeded round tests](rules.test.js) and headless tests |
 | New exercise rule or teaching claim | Define the independent checks and negative fixtures before generating content. | [Rule tests](rules.test.js), [pipeline smoke test](tools/smoke.test.js) and full validation |
 
-Scoring and adaptive practice are future possibilities. For setup and test commands see [Verify](README.md#verify). For repository working rules see [AGENTS.md](AGENTS.md).
+For setup and test commands see [Verify](README.md#verify). For repository working rules see [AGENTS.md](AGENTS.md).

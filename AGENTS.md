@@ -9,6 +9,7 @@
 - Run the full puzzle validator, unit tests and browser tests before opening a PR. Require passing CI before recommending a merge. Report what was actually tested, including any visual/device testing limitations. If correctness is uncertain, investigate or omit the puzzle rather than guess.
 
 ## Product principles
+- Celebrate practice and learning; hints and mistakes are part of training, not penalties.
 - Train the player, not test the player.
 - Keep it beginner-friendly and encouraging.
 - Design for mobile first.

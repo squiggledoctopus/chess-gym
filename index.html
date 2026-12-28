@@ -6,7 +6,7 @@
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
   <header>
-    <svg viewBox="0 0 64 58" width="56" aria-hidden="true">
+    <svg id="squiggly" viewBox="0 0 64 58" width="56" aria-hidden="true">
       <path
         stroke="#e8654e"
         stroke-width="8"
@@ -74,6 +74,14 @@
         <button id="next">Next puzzle &nbsp; →</button>
       </nav>
     </article>
+    <section id="summary" hidden aria-labelledby="done">
+      <svg viewBox="0 0 64 58" aria-hidden="true"><use href="#squiggly" /></svg>
+      <h2 id="done" tabindex="-1" aria-describedby="practice">
+        Workout complete!
+      </h2>
+      <p id="practice"></p>
+      <button id="again">Another workout</button>
+    </section>
   </main>
   <script type="module" src="./app.js"></script>
   <!-- Cloudflare Web Analytics -->

@@ -63,7 +63,23 @@ function render(newPuzzle) {
   const { settings, progress, exercise, phase, feedback } = state;
   mode.value = settings.mode;
   colour.value = settings.colour;
-  el("progress").textContent = progress.current + " / " + progress.total;
+  const complete = phase === "complete";
+  el("summary").hidden = !complete;
+  board.hidden = complete;
+  el("turn").hidden = complete;
+  document.querySelector("article").hidden = complete;
+  if (complete) {
+    el("side").textContent = "";
+    el("practice").textContent = state.reps
+      ? `${state.reps} ${state.reps === 1 ? "rep" : "reps"} practised. Every rep helps you learn!`
+      : "Ready when you are. Try a hint or explore an answer next time.";
+    el("done").focus();
+    return;
+  }
+  el("progress").textContent =
+    `Exercise ${progress.current} of ${progress.total}`;
+  el("next").textContent =
+    progress.current === progress.total ? "Finish workout" : "Next puzzle  →";
   el("side").textContent =
     settings.colour === "both" ? "You: " + colourName(state.side) : "";
   el("title").textContent =
@@ -110,6 +126,11 @@ el("after").onclick = handle(() => session.preview("after"));
 el("hint").onclick = handle(session.hint);
 el("show").onclick = handle(session.showAnswer);
 el("retry").onclick = handle(session.retry);
+el("again").onclick = () => {
+  session.anotherWorkout();
+  render(true);
+  board.firstElementChild.focus();
+};
 el("next").onclick = handle(session.next, true);
 mode.onchange = colour.onchange = handle(
   () => session.configure({ mode: mode.value, colour: colour.value }),
