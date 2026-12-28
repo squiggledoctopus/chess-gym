@@ -1,33 +1,20 @@
-import { answer, intention, names, round, squares } from "./trainer.js";
+import { answer, names, round, squares } from "./trainer.js";
 
-const prompts = {
-  capture:
-    "Choose your piece, then take an enemy piece they can’t win straight back.",
-  danger:
-    "Your opponent moves next. Tap one of your pieces they can take for free.",
-  mate: "Choose your piece, then its destination to give checkmate in one move.",
-};
-const tips = {
-  capture: "Look for an enemy piece with no one guarding it.",
-  danger:
-    "Follow the paths of enemy pieces. Which of yours is unguarded and in reach?",
-  mate: "Look for a check that covers the king’s last escape squares.",
-};
-const hints = {
-  unsafe: "Look at the landing square. Which enemy pieces attack it?",
-  guard: "Look at what the moving piece used to guard. Who attacks it now?",
-  line: "Look along the lines through the empty starting square. What’s behind it?",
-};
-
+import { catalog } from "./workouts.js";
 // Only verified data enters the session. The answer key stays private.
 export function createSession(
   bank,
-  { mode = "capture", colour = "w", random = Math.random } = {},
+  {
+    mode = "capture",
+    colour = "w",
+    random = Math.random,
+    registry = catalog,
+  } = {},
 ) {
   const reps = new Set();
   const puzzles = structuredClone(bank);
   let settings = { mode, colour };
-  let queue, index, puzzle, state;
+  let queue, index, puzzle, exercise, state;
 
   function snapshot() {
     return structuredClone({
@@ -42,7 +29,7 @@ export function createSession(
   }
 
   function configure({ mode = settings.mode, colour = settings.colour }) {
-    queue = round(puzzles, mode, colour, random);
+    queue = round(puzzles, mode, colour, random, registry);
     settings = { mode, colour };
     reps.clear();
     index = 0;
@@ -60,10 +47,11 @@ export function createSession(
 
   function retry() {
     puzzle = queue[index];
-    if (puzzle.mode === "consequence") return preview("before");
+    exercise = registry.exercise(puzzle.mode);
+    if (exercise.preview) return preview("before");
     start(puzzle.fen, "play");
-    state.prompt = prompts[puzzle.mode];
-    say("instruction", tips[puzzle.mode]);
+    state.prompt = exercise.prompt;
+    say("instruction", exercise.tip);
   }
 
   function start(fen, phase) {
@@ -81,20 +69,9 @@ export function createSession(
   }
 
   function preview(phase) {
-    if (puzzle.mode !== "consequence" || !["before", "after"].includes(phase))
-      return;
-    const from = puzzle.proposal.slice(0, 2),
-      to = puzzle.proposal.slice(2);
+    if (!exercise.preview || !["before", "after"].includes(phase)) return;
     start(phase === "after" ? puzzle.after : puzzle.fen, phase);
-    if (phase === "after") {
-      const piece = names[state.board[to].toLowerCase()];
-      state.prompt = `Your ${piece} moves from ${from} to ${to}. Which of your pieces can they now take for free?`;
-      say("instruction", "Your opponent moves next. Tap the piece in danger.");
-    } else {
-      state.prompt = intention(puzzle);
-      say("instruction", "What could they take? Tap After to try the move.");
-    }
-    state.highlight = { from, to };
+    Object.assign(state, exercise.preview(puzzle, phase, state.board));
   }
 
   function say(kind, text) {
@@ -112,8 +89,7 @@ export function createSession(
     state.highlight = { from, to };
     state.phase = solved ? "solved" : "revealed";
     state.turn = null;
-    if (puzzle.mode === "consequence")
-      state.prompt = "Here’s how your opponent can reply.";
+    if (exercise.replyPrompt) state.prompt = exercise.replyPrompt;
     const explanation = puzzle.answers[move];
     state.feedback = {
       kind: state.phase,
@@ -130,12 +106,12 @@ export function createSession(
       !state.order.includes(sq)
     )
       return;
-    if (state.phase === "before")
-      return say("instruction", "Tap After to see the move first.");
+    if (state.phase === "before") return say("instruction", exercise.beforeTip);
     if (state.phase === "after") {
-      const reply = answer(puzzle, sq);
+      const reply = answer(puzzle, sq, registry);
       if (reply) return demonstrate(reply, true);
-      return say("wrong", "Try again. " + hints[puzzle.cause]);
+      state.feedback = exercise.wrong(puzzle, state, sq);
+      return;
     }
 
     const { board, selected } = state;
@@ -143,74 +119,47 @@ export function createSession(
     const friendly =
       piece !== "." &&
       (piece === piece.toUpperCase() ? "w" : "b") === puzzle.side;
-    const danger = puzzle.mode === "danger";
-    if (!danger && friendly) {
+    const targetOnly = exercise.input === "square";
+    if (!targetOnly && friendly) {
       state.selected = selected === sq ? null : sq;
       state.highlight = { from: state.selected, to: null };
-      if (!state.selected) return say("instruction", tips[puzzle.mode]);
+      if (!state.selected) return say("instruction", exercise.tip);
       return say(
         "selection",
         `${names[piece.toLowerCase()]} on ${sq} selected. Choose a destination.`,
       );
     }
-    if (danger && friendly && piece.toLowerCase() === "k")
-      return say(
-        "wrong",
-        "The king is safe here. Look for another piece they can take.",
-      );
-    if (danger ? !friendly : !selected)
+    if (targetOnly ? !friendly : !selected)
       return say(
         "instruction",
         `Choose one of your ${puzzle.side === "w" ? "White" : "Black"} pieces first.`,
       );
 
-    const input = danger ? sq : selected + sq;
-    const move = answer(puzzle, input);
+    const input = targetOnly ? sq : selected + sq;
+    const move = answer(puzzle, input, registry);
     if (move) return demonstrate(move, true);
-    const reply = puzzle.recaptures?.[input]?.[0];
-    if (reply) {
-      const from = reply.slice(0, 2);
-      const defender = names[board[from].toLowerCase()];
-      const attacker = names[board[selected].toLowerCase()];
-      state.feedback = {
-        kind: "recapture",
-        move: input,
-        reply,
-        text: `That capture is legal, but their ${defender} on ${from} can take your ${attacker} back on ${sq}. Try another capture.`,
-      };
-      return;
-    }
-    say(
-      "wrong",
-      danger
-        ? "That piece isn’t hanging. " + tips.danger
-        : puzzle.mode === "mate"
-          ? "That doesn’t deliver legal checkmate. " + tips.mate
-          : piece === "."
-            ? "That square is empty. Look for an enemy piece."
-            : "That isn’t a legal free capture. Try tracing a different path.",
-    );
+    state.feedback = exercise.wrong(puzzle, state, sq);
   }
 
   function hint() {
-    if (puzzle.mode === "consequence") {
+    if (exercise.preview) {
       preview("after");
-      return say("hint", hints[puzzle.cause]);
+      return say("hint", exercise.hint(puzzle));
     }
     retry();
     const from = Object.keys(puzzle.answers)[0].slice(0, 2);
-    const danger = puzzle.mode === "danger";
-    if (!danger) state.selected = from;
+    const targetOnly = exercise.input === "square";
+    if (!targetOnly) state.selected = from;
     state.highlight = { from, to: null };
     const piece = names[state.board[from].toLowerCase()];
     say(
       "hint",
-      `Look at the ${piece} on ${from}. ${danger ? "What can it take?" : tips[puzzle.mode]}`,
+      `Look at the ${piece} on ${from}. ${exercise.hintQuestion ?? exercise.tip}`,
     );
   }
 
   function showAnswer() {
-    if (puzzle.mode === "consequence") preview("after");
+    if (exercise.preview) preview("after");
     else retry();
     demonstrate(Object.keys(puzzle.answers)[0], false);
   }
