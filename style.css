@@ -234,3 +234,33 @@ select:hover {
     padding: 5px;
   }
 }
+#preview:not([hidden]) {
+  display: flex;
+  margin-top: 10px;
+  gap: 6px;
+}
+#preview button {
+  flex: 1;
+  padding: 8px;
+  min-height: 44px;
+  border: 1px solid #145d54;
+  border-radius: 12px;
+  background: white;
+}
+#preview [aria-pressed="true"] {
+  background: #145d54;
+  color: white;
+}
+@media (max-width: 500px) {
+  header:has(option[value="consequence"]:checked) {
+    flex-wrap: wrap;
+  }
+  header:has(option[value="consequence"]:checked) label {
+    width: 100%;
+  }
+  #mode:has(option[value="consequence"]:checked) {
+    width: 100%;
+    max-width: none;
+    font-size: 16px;
+  }
+}

@@ -1,3 +1,4 @@
+import { preview, verifyConsequence } from "./move-rules.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
@@ -51,7 +52,7 @@ test("all mates accepted, incomplete answer set rejected", () => {
     ),
   );
 });
-for (const mode of ["capture", "danger", "mate", "mixed"])
+for (const mode of ["capture", "danger", "mate", "consequence", "mixed"])
   test(mode + " round without repeats", () => {
     const pool = round(bank, mode);
     assert.deepEqual(
@@ -70,10 +71,10 @@ test("a wrong piece or move cannot solve a puzzle", () => {
   }
 });
 for (const side of ["w", "b"])
-  for (const mode of ["capture", "danger", "mate", "mixed"]) {
+  for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
     test(mode + " filters " + side, () => {
       const pool = round(bank, mode, side);
-      assert.equal(pool.length, mode === "mixed" ? 30 : 10);
+      assert.equal(pool.length, mode === "mixed" ? 40 : 10);
       assert.deepEqual(
         new Set(pool),
         new Set(
@@ -127,3 +128,82 @@ for (const side of ["w", "b", "both"])
       assert.equal(new Set(pool.map((p) => p.fen)).size, pool.length);
     }
   });
+
+const lessons = bank.filter((p) => p.mode === "consequence");
+test("both colours progress through sparse, intermediate and busy lessons", () => {
+  for (const side of ["w", "b", "both"]) {
+    const pool = round(bank, "consequence", side);
+    const tiers = pool.map((p) => {
+      const n = new Chess(p.fen).board().flat().filter(Boolean).length;
+      return n <= 5 ? 1 : n <= 7 ? 2 : 3;
+    });
+    assert.deepEqual(tiers, [...tiers].sort());
+    assert.equal(new Set(tiers).size, 3);
+    assert.deepEqual(
+      new Set(pool.map((p) => p.cause)),
+      new Set(["unsafe", "guard", "line"]),
+    );
+  }
+});
+test("verify both boards, all legal replies, causes and teaching text", () => {
+  for (const cause of ["unsafe", "guard", "line"]) {
+    const p = lessons.find((x) => x.cause === cause);
+    const first = Object.keys(p.answers)[0];
+    for (const invalid of [
+      { side: "b" },
+      { proposal: "a1a1" },
+      { fen: p.after },
+      { after: p.fen },
+      { cause: cause === "guard" ? "line" : "guard" },
+      { answers: {} },
+      { answers: { ...p.answers, a1a2: "illegal reply" } },
+      { answers: { ...p.answers, [first]: "The king is trapped." } },
+    ])
+      assert.throws(() => verify({ ...p, ...invalid }, histories[p.fen]));
+  }
+});
+test("two attackers on the same target must both be stored", () => {
+  const p = lessons.find((x) => Object.keys(x.answers).length > 1);
+  const [a, b] = Object.keys(p.answers);
+  assert.equal(a.slice(2), b.slice(2));
+  assert.equal(answer(p, b.slice(2)), a);
+  assert.equal(answer(p, b.slice(0, 2)), undefined);
+  verify(p, histories[p.fen]);
+  assert.throws(() =>
+    verify({ ...p, answers: { [a]: p.answers[a] } }, histories[p.fen]),
+  );
+});
+
+function fixture(fen, proposal) {
+  const game = new Chess(fen);
+  const { after } = game.move(proposal);
+  game.undo();
+  return { game, p: { fen, proposal, after, side: game.turn() } };
+}
+test("a defended destination with a legal recapture cannot qualify", () => {
+  const { game, p } = fixture("k7/8/8/8/4p3/8/3N2P1/7K w - - 0 1", "d2f3");
+  const context = preview(game, p);
+  assert.deepEqual(
+    context.captures.map((m) => m.lan),
+    ["e4f3"],
+  );
+  assert.deepEqual(recaptures(game, context.captures[0]), ["g2f3"]);
+  assert.throws(() => verifyConsequence(context, p, free(game)), /defended/);
+});
+test("reject an unrelated pawn already hanging before a proposal", () => {
+  const { game, p } = fixture("k7/8/8/8/4p3/5P2/8/N6K w - - 0 1", "a1b3");
+  assert.throws(() => preview(game, p), /pre-existing/);
+});
+test("pinned piece cannot move off its king’s file", () => {
+  const game = new Chess("4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1");
+  assert.throws(
+    () => preview(game, { side: "w", proposal: "e2d2" }),
+    /Invalid move/,
+  );
+});
+test("exclude checking, mating and stalemating proposals", () => {
+  for (const move of ["g5h5", "g5g7", "g5g6"]) {
+    const { game, p } = fixture("7k/5K2/8/6Q1/8/8/8/8 w - - 0 1", move);
+    assert.throws(() => preview(game, p), /check or terminal/);
+  }
+});

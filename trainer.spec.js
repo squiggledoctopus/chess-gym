@@ -26,7 +26,13 @@ for (const width of [320, 390, 1280]) {
       const click = async (s) =>
         width < 500 ? cell(s).tap() : cell(s).click();
       const status = page.getByRole("status");
-      for (const mode of ["capture", "danger", "mate", "mixed"]) {
+      for (const mode of [
+        "capture",
+        "danger",
+        "mate",
+        "consequence",
+        "mixed",
+      ]) {
         await page.selectOption("#mode", mode);
         const seen = new Set();
         for (let n = 0; n < 20; n++) {
@@ -62,21 +68,50 @@ for (const width of [320, 390, 1280]) {
           await expect(page.locator("#turn")).toHaveText(
             ((side === "w") !== danger ? "White" : "Black") + " to move",
           );
-          const [move, explanation] = Object.entries(p.answers).at(-1);
+          const lesson = p.mode === "consequence";
+          const [move, explanation] = lesson
+            ? Object.entries(p.answers)[0]
+            : Object.entries(p.answers).at(-1);
           const from = move.slice(0, 2),
             to = move.slice(2);
           const empty = Object.keys(pieces).find(
             (s) => pieces[s].includes("empty") && !p.answers[from + s],
           );
-          if (!danger) await click(from);
-          await click(empty);
-          await expect(status).toHaveText(/empty|first|doesn’t/);
+          if (lesson) {
+            const before = await readBoard(page);
+            expect(before).toEqual(expectedBoard(new Chess(p.fen), side));
+            await expect(cell(p.proposal.slice(0, 2))).toHaveClass(/selected/);
+            await expect(cell(p.proposal.slice(2))).toHaveClass(/target/);
+            await page.click("#after");
+            expect(await readBoard(page)).toEqual(
+              expectedBoard(new Chess(p.after), side),
+            );
+            await expect(page.locator("#turn")).toHaveText(
+              side === "w" ? "Black to move" : "White to move",
+            );
+            await page.click("#before");
+            expect(await readBoard(page)).toEqual(before);
+            await page.click("#after");
+            await click(
+              new Chess(p.after).findPiece({ type: "k", color: side })[0],
+            );
+            await expect(status).toContainText("Try again");
+          } else {
+            if (!danger) await click(from);
+            await click(empty);
+            await expect(status).toHaveText(/empty|first|doesn’t/);
+          }
           await page.click("#hint");
-          await expect(status).toContainText("Look at");
+          await expect(status).toContainText("Look");
           await page.click("#show");
           await expect(status).toContainText(Object.values(p.answers)[0]);
           await page.click("#retry");
-          if (!danger) await click(from);
+          if (lesson) {
+            expect(await readBoard(page)).toEqual(
+              expectedBoard(new Chess(p.fen), side),
+            );
+            await page.click("#after");
+          } else if (!danger) await click(from);
           await click(to);
           await expect(status).toHaveText("Well spotted! " + explanation);
           expect(
@@ -149,8 +184,8 @@ for (const pref of ["w", "b", "both"])
     await page.goto("./");
     await expect(page.locator("#colour")).toHaveValue("w");
     if (pref !== "w") await page.selectOption("#colour", pref);
-    const count = pref === "both" ? 60 : 30;
-    await expect(page.locator("#progress")).toHaveText("1 / " + count / 3);
+    const count = pref === "both" ? 80 : 40;
+    await expect(page.locator("#progress")).toHaveText("1 / " + count / 4);
     await page.click("#next");
     await page.selectOption("#mode", "mixed");
     const remaining = new Set(
@@ -176,6 +211,13 @@ for (const pref of ["w", "b", "both"])
         game.turn() === "w" ? "White to move" : "Black to move",
       );
       const [move, explanation] = Object.entries(puzzle.answers)[0];
+      if (puzzle.proposal) {
+        game.move(puzzle.proposal);
+        await page.locator("#after").press("Enter");
+        expect(await readBoard(page)).toEqual(expectedBoard(game, side));
+        await page.locator("#before").press("Enter");
+        await expect(page.locator("#progress")).toHaveText(i + " / " + count);
+      }
       game.move(move);
       await page.locator("#show").press("Enter");
       expect(await readBoard(page)).toEqual(expectedBoard(game, side));

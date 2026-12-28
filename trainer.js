@@ -36,6 +36,8 @@ function trainingTier(p) {
 }
 export function answer(p, input) {
   return Object.keys(p.answers).find((move) =>
-    p.mode === "danger" ? move.slice(2) === input : move === input,
+    p.mode === "danger" || p.mode === "consequence"
+      ? move.slice(2) === input
+      : move === input,
   );
 }

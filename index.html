@@ -33,6 +33,7 @@
         <option value="capture">Spot the capture</option>
         <option value="danger">Spot the danger</option>
         <option value="mate">Checkmate in one</option>
+        <option value="consequence">What's wrong with this move?</option>
         <option value="mixed">Mixed</option>
       </select></label
     >
@@ -57,6 +58,15 @@
       <small id="progress"></small>
       <h2 id="title"></h2>
       <p id="prompt"></p>
+      <div
+        id="preview"
+        role="group"
+        aria-label="Compare the proposed move"
+        hidden
+      >
+        <button id="before">Before</button>
+        <button id="after">After</button>
+      </div>
       <div id="feedback" role="status"></div>
       <nav aria-label="Practice controls">
         <button id="retry">Retry</button><button id="hint">Hint</button

@@ -40,7 +40,43 @@ function draw(from, to) {
     cell.querySelector(".piece").innerHTML = pieceSVG(p);
   }
 }
+let afterMove = false;
+const hints = {
+  unsafe: "Look at the landing square. Which enemy pieces attack it?",
+  guard: "Look at what the moving piece used to guard. Who attacks it now?",
+  line: "Look along the lines through the empty starting square. What’s behind it?",
+};
+function compare(after) {
+  afterMove = after;
+  if (mode.value === "consequence")
+    el("title").textContent = after ? "Find the danger" : "Predict the reply";
+  finished = false;
+  const fen = after ? puzzle.after : puzzle.fen;
+  position = squares(fen);
+  const from = puzzle.proposal.slice(0, 2),
+    to = puzzle.proposal.slice(2);
+  const piece = names[position[after ? to : from].toLowerCase()];
+  el("turn").textContent = colour(fen.split(" ")[1]) + " to move";
+  el("before").setAttribute("aria-pressed", String(!after));
+  el("after").setAttribute("aria-pressed", String(after));
+  el("prompt").textContent =
+    `Your ${piece} moves from ${from} to ${to}. ` +
+    (after
+      ? "Which of your pieces can they now take for free?"
+      : "What could your opponent take next?");
+  draw(from, to);
+  say(
+    after
+      ? "Your opponent moves next. Tap the piece in danger."
+      : "Predict the danger, then tap After to try the move.",
+  );
+}
+el("before").onclick = () => compare(false);
+el("after").onclick = () => compare(true);
+
 function reset() {
+  el("preview").hidden = puzzle.mode !== "consequence";
+  if (puzzle.mode === "consequence") return compare(false);
   position = squares(puzzle.fen);
   finished = false;
   el("turn").textContent = colour(puzzle.fen.split(" ")[1]) + " to move";
@@ -58,7 +94,7 @@ function next() {
   el("title").textContent = mode.querySelector(
     '[value="' + puzzle.mode + '"]',
   ).text;
-  el("prompt").textContent = prompts[puzzle.mode];
+  el("prompt").textContent = prompts[puzzle.mode] ?? "";
   el("side").textContent =
     el("colour").value === "both" ? "You: " + colour(puzzle.side) : "";
 
@@ -99,6 +135,11 @@ function reveal(move, solved) {
   const from = move.slice(0, 2),
     to = move.slice(2);
   finished = true;
+  if (puzzle.mode === "consequence") {
+    if (mode.value === "consequence") el("title").textContent = "The reply";
+    el("prompt").textContent = "Here’s how your opponent can reply.";
+    el("after").setAttribute("aria-pressed", "false");
+  }
   el("turn").textContent =
     puzzle.mode === "mate" ? "Checkmate" : "Capture shown";
   position[to] = position[from];
@@ -111,6 +152,12 @@ function reveal(move, solved) {
 }
 function choose(sq) {
   if (finished) return;
+  if (puzzle.mode === "consequence") {
+    if (!afterMove) return say("Tap After to see the move first.");
+    const reply = answer(puzzle, sq);
+    if (reply) return reveal(reply, true);
+    return say("Try again. " + hints[puzzle.cause]);
+  }
   const friendly = position[sq] !== "." && owner(position[sq]) === puzzle.side;
   const danger = puzzle.mode === "danger";
   if (!danger && friendly) {
@@ -152,6 +199,10 @@ function choose(sq) {
   );
 }
 el("hint").onclick = () => {
+  if (puzzle.mode === "consequence") {
+    compare(true);
+    return say(hints[puzzle.cause]);
+  }
   reset();
   const from = Object.keys(puzzle.answers)[0].slice(0, 2);
   if (puzzle.mode !== "danger") selected = from;
@@ -166,7 +217,8 @@ el("hint").onclick = () => {
   );
 };
 el("show").onclick = () => {
-  reset();
+  if (puzzle.mode === "consequence") compare(true);
+  else reset();
   reveal(Object.keys(puzzle.answers)[0], false);
 };
 el("retry").onclick = reset;

@@ -14,12 +14,18 @@ for (const p of bank) {
     throw e;
   }
 }
-for (const mode of ["capture", "danger", "mate"]) {
+for (const mode of ["capture", "danger", "mate", "consequence"]) {
   const pool = bank.filter((p) => p.mode === mode);
   assert(pool.length >= 20 && new Set(pool.map((p) => p.side)).size === 2);
   console.log(mode, pool.length, "verified");
 }
 for (const side of ["w", "b"]) {
+  const lessons = bank.filter(
+    (p) => p.mode === "consequence" && p.side === side,
+  );
+  assert(
+    lessons.length >= 10 && new Set(lessons.map((p) => p.cause)).size === 3,
+  );
   const pool = bank.filter((p) => p.mode === "capture" && p.side === side);
   const count = (tier) => pool.filter((p) => p.tier === tier).length;
   assert(

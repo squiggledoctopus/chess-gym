@@ -1,3 +1,4 @@
+import { preview, verifyConsequence } from "./move-rules.js";
 import { Chess } from "chess.js";
 import assert from "node:assert/strict";
 import { names } from "./trainer.js";
@@ -61,7 +62,7 @@ export function verify(p, history) {
   }
   assert.equal(game.fen(), p.fen);
   assert(!game.isGameOver() && !game.isCheck());
-  assert(["capture", "danger", "mate"].includes(p.mode));
+  assert(["capture", "danger", "mate", "consequence"].includes(p.mode));
   assert(["w", "b"].includes(p.side));
   const danger = p.mode === "danger";
   assert.equal(game.turn() !== p.side, danger);
@@ -76,12 +77,16 @@ export function verify(p, history) {
     ),
   );
   const wins = mates(game);
+  if (p.mode === "consequence")
+    assert(!moves.some((m) => m.isCapture()), "competing initial capture");
+  const context = p.mode === "consequence" ? preview(game, p) : null;
   const solutions = p.mode === "mate" ? wins : free(game);
   assert(solutions.length, "no solution");
   if (p.mode !== "mate") {
     assert.equal(wins.length, 0);
     const captures = moves.filter((m) => m.isCapture());
-    if (danger) assert.equal(captures.length, 1);
+    if (context) verifyConsequence(context, p, solutions);
+    else if (danger) assert.equal(captures.length, 1);
     else verifyChoices(game, p, captures, solutions);
   }
   assert.deepEqual(
@@ -110,10 +115,11 @@ export function verify(p, history) {
               r.san.includes("#"),
           ),
       );
-      assert.equal(
-        p.answers[m.lan],
-        `${danger ? "Their" : "Your"} ${piece} on ${m.from} takes the unguarded ${names[m.captured]} on ${m.to}. ${danger ? "You" : "They"} cannot take it back.`,
-      );
+      if (!context)
+        assert.equal(
+          p.answers[m.lan],
+          `${danger ? "Their" : "Your"} ${piece} on ${m.from} takes the unguarded ${names[m.captured]} on ${m.to}. ${danger ? "You" : "They"} cannot take it back.`,
+        );
     }
     game.undo();
   }
