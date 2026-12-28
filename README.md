@@ -2,6 +2,8 @@
 
 A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spot the danger, Checkmate in one, What’s wrong with this move? or Mixed. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
 
+See [Architecture](ARCHITECTURE.md) for the module map, a worked example and guidance on where to make changes.
+
 ## Run locally
 
 From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and an original octopus mark. The optional Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
