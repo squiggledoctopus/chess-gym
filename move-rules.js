@@ -102,6 +102,15 @@ function verifyPlan(plan, before, after, move) {
   const white = color === "w";
   const enemy = after.turn();
   switch (plan.kind) {
+    case "escape":
+      assert("nb".includes(piece));
+      assert(before.isAttacked(from, enemy) && !after.isAttacked(to, enemy));
+      break;
+    case "develop":
+      assert.equal(piece, "n");
+      assert.equal(from[1], white ? "1" : "8");
+      assert((white ? ["c3", "f3"] : ["c6", "f6"]).includes(to));
+      break;
     case "attack": {
       const targets = new Set(plan.targets);
       assert(

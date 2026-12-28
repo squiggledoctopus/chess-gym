@@ -52,6 +52,10 @@ export function intention(p) {
   const piece = (sq) => names[board[sq].toLowerCase()];
   const start = `You could move your ${piece(from)} from ${from} to ${to}`;
   switch (p.plan.kind) {
+    case "escape":
+      return `${start} to get it out of attack.`;
+    case "develop":
+      return `${start} to bring it into play near the centre.`;
     case "passed":
       return `${start}, one step closer to promotion.`;
     case "centre":
