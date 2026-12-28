@@ -1,0 +1,14 @@
+{
+  "name": "chess-gym",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node validate.js",
+    "test": "npm run validate && node --test rules.test.js && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "chess.js": "^1.4.0",
+    "prettier": "^3.10.3"
+  }
+}
