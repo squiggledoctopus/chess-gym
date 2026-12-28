@@ -114,21 +114,21 @@ select {
   background: #d9efe4;
   border-radius: 14px;
 }
-#choices button:nth-child(2) svg {
+#choices button[data-icon="danger"] svg {
   background: #ffdfcd;
 }
-#choices button:nth-child(3) svg {
+#choices button[data-icon="mate"] svg {
   background: #ffedaf;
 }
-#choices button:nth-child(4) svg {
+#choices button[data-icon="consequence"] svg {
   background: #e8e1fa;
 }
-#choices button:last-child {
+#choices button[data-icon="mixed"] {
   background: #145d54;
   color: white;
   box-shadow: 0 3px #103d38;
 }
-#choices button:last-child svg {
+#choices button[data-icon="mixed"] svg {
   background: #ffffff24;
 }
 #choices span:last-child {

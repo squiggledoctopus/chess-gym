@@ -1,3 +1,4 @@
+import { catalog } from "./workouts.js";
 import { pieceSVG } from "./pieces.js";
 import bank from "./puzzles.js";
 import { createSession } from "./session.js";
@@ -7,8 +8,15 @@ const el = (id) => document.getElementById(id);
 const board = el("board"),
   colour = el("colour");
 let session;
-const workoutName = (mode) =>
-  document.querySelector(`[data-mode="${mode}"] strong`).textContent;
+const icons = {
+  capture:
+    "M4 13h5m14 0h5M16 1v5m0 14v5 M16 4a9 9 0 1 0 .01 0 M16 10a3 3 0 1 0 .01 0",
+  danger: "M16 2 5 6v7q0 9 11 14 11-5 11-14V6Z M11 14l4 4 7-8",
+  mate: "M16 1v8m-4-5h8M9 20 5 12q-1-8 11-2 12-6 11 2l-4 8ZM9 20l-2 5h18l-2-5",
+  consequence: "M13 3a9 9 0 1 0 .01 0M20 19l7 7M13 8v5m0 3v.2",
+  mixed:
+    "M3 7h4c8 0 9 14 16 14h5m-4-4 4 4-4 4M3 21h4q3 0 6-4m6-7q2-3 5-3h4m-4-4 4 4-4 4",
+};
 function choose() {
   session = null;
   el("train").hidden = el("summary").hidden = true;
@@ -17,10 +25,20 @@ function choose() {
   window.scrollTo(0, 0);
 }
 el("back").onclick = el("different").onclick = choose;
-for (const button of document.querySelectorAll("[data-mode]")) {
+for (const card of catalog.cards) {
+  const button = document.createElement("button");
+  button.dataset.mode = card.id;
+  button.dataset.icon = card.icon;
+  if (!Object.hasOwn(icons, card.icon))
+    throw Error("Unknown icon " + card.icon);
+  button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 32 28"><path d="${icons[card.icon]}"/></svg><span><strong></strong></span><span aria-hidden="true">›</span>`;
+  const title = button.querySelector("strong");
+  title.textContent = card.name;
+  title.after(card.benefit);
+  el("choices").append(button);
   button.onclick = () => {
     session = createSession(bank, {
-      mode: button.dataset.mode,
+      mode: card.id,
       colour: colour.value,
     });
     el("menu").hidden = true;
@@ -28,13 +46,6 @@ for (const button of document.querySelectorAll("[data-mode]")) {
   };
 }
 const colourName = (side) => (side === "w" ? "White" : "Black");
-const lessonTitles = {
-  before: "Predict the reply",
-  after: "Find the danger",
-  solved: "The reply",
-  revealed: "The reply",
-};
-
 function handle(action, newPuzzle = false) {
   return () => {
     action();
@@ -97,20 +108,19 @@ function render(newPuzzle) {
   el("next").textContent =
     progress.current === progress.total ? "Finish workout" : "Next exercise →";
   el("side").textContent = "You: " + colourName(state.side);
-  el("workout").textContent = workoutName(settings.mode);
-  el("title").hidden = settings.mode !== "mixed" && exercise !== "consequence";
-  el("title").textContent =
-    settings.mode === "consequence"
-      ? lessonTitles[phase]
-      : workoutName(exercise);
+  const workout = catalog.workout(settings.mode);
+  const lesson = catalog.exercise(exercise);
+  el("workout").textContent = workout.name;
+  const title =
+    workout.members.length > 1 ? lesson.name : lesson.titles?.[phase];
+  el("title").hidden = !title;
+  el("title").textContent = title ?? "";
   el("prompt").hidden = !state.turn;
   el("prompt").textContent = state.prompt;
   el("turn").textContent = state.turn
     ? colourName(state.turn) + " to move"
-    : exercise === "mate"
-      ? "Checkmate"
-      : "";
-  el("preview").hidden = exercise !== "consequence";
+    : (lesson.completion ?? "");
+  el("preview").hidden = !lesson.preview;
   el("before").setAttribute("aria-pressed", String(phase === "before"));
   el("after").setAttribute("aria-pressed", String(phase === "after"));
 
