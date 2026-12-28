@@ -199,16 +199,20 @@ for (const pref of ["w", "b", "both"])
     await expect(page.locator("#colour")).toHaveValue("w");
     if (pref !== "w") await page.selectOption("#colour", pref);
     const count = 10;
-    await expect(page.locator("#progress")).toHaveText("1 / " + count);
+    await expect(page.locator("#progress")).toHaveText(
+      "Exercise 1 of " + count,
+    );
     await page.click("#next");
-    await expect(page.locator("#progress")).toHaveText("2 / 10");
+    await expect(page.locator("#progress")).toHaveText("Exercise 2 of 10");
     await page.selectOption("#mode", "mixed");
     const remaining = new Set(
       bank.filter((p) => pref === "both" || p.side === pref),
     );
     const played = [];
     for (let i = 1; i <= count; i++) {
-      await expect(page.locator("#progress")).toHaveText(i + " / " + count);
+      await expect(page.locator("#progress")).toHaveText(
+        "Exercise " + i + " of " + count,
+      );
       const actual = await readBoard(page);
       const side = actual[0][0] === "a8" ? "w" : "b";
       const puzzle = identify([...remaining], actual, side);
@@ -234,7 +238,9 @@ for (const pref of ["w", "b", "both"])
         );
         await page.locator("#before").press("Enter");
         await expect(page.locator("#prompt")).toHaveText(intention(puzzle));
-        await expect(page.locator("#progress")).toHaveText(i + " / " + count);
+        await expect(page.locator("#progress")).toHaveText(
+          "Exercise " + i + " of " + count,
+        );
       }
       game.move(move);
       await page.locator("#show").press("Enter");
@@ -247,13 +253,17 @@ for (const pref of ["w", "b", "both"])
     }
     if (pref === "both")
       expect(played.filter((p) => p.side === "w")).toHaveLength(5);
+    await expect(page.locator("#practice")).toContainText("10 reps practised");
+    await page.click("#again");
     const next = await readBoard(page);
     const side = next[0][0] === "a8" ? "w" : "b";
     const first = identify(bank, next, side);
     expect(first).toBeDefined();
     expect(first).not.toBe(played[0]);
     if (pref !== "both") expect(side).toBe(pref);
-    await expect(page.locator("#progress")).toHaveText("1 / " + count);
+    await expect(page.locator("#progress")).toHaveText(
+      "Exercise 1 of " + count,
+    );
   });
 
 for (const side of ["w", "b"])
@@ -331,9 +341,9 @@ test("changing colour starts a new round using only the static bank", async ({
   await page.goto("./");
   await page.selectOption("#mode", "consequence");
   await page.click("#next");
-  await expect(page.locator("#progress")).toHaveText("2 / 10");
+  await expect(page.locator("#progress")).toHaveText("Exercise 2 of 10");
   await page.selectOption("#colour", "b");
-  await expect(page.locator("#progress")).toHaveText("1 / 10");
+  await expect(page.locator("#progress")).toHaveText("Exercise 1 of 10");
   await expect(page.locator("#board button").first()).toHaveAttribute(
     "data-square",
     "h1",
@@ -349,4 +359,59 @@ test("changing colour starts a new round using only the static bank", async ({
       ),
     ),
   ).toEqual([]);
+});
+
+for (const width of [320, 390, 1280]) {
+  test(`study and finish a partial workout at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./");
+    const press = (id) => page.locator("#" + id).press("Enter");
+    await press("hint");
+    const from = await page
+      .locator("#board .selected")
+      .getAttribute("data-square");
+    const p = identify(bank, await readBoard(page), "w");
+    const move = Object.keys(p.answers)[0];
+    expect(from).toBe(move.slice(0, 2));
+    await page.locator(`[data-square="${move.slice(2)}"]`).press("Enter");
+    await expect(page.getByRole("status")).toContainText("Well spotted");
+    await press("next");
+    await press("hint");
+    for (let i = 2; i < 10; i++) await press("next");
+    await expect(page.locator("#next")).toHaveText("Finish workout");
+    await press("show");
+    await press("retry");
+    await press("show");
+    await expect(page.locator("#progress")).toHaveText("Exercise 10 of 10");
+    await expect(page.getByRole("status")).toContainText("Here’s one way");
+    await press("next");
+    await expect(page.locator("#done")).toBeFocused();
+    await expect(page.locator("#practice")).toContainText("2 reps practised");
+    await expect(page.locator("#board")).toBeHidden();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#again")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#board button").first()).toBeFocused();
+    await expect(page.locator("#progress")).toHaveText("Exercise 1 of 10");
+  });
+}
+
+test("empty workout encourages practice and settings remain usable", async ({
+  page,
+}) => {
+  await page.goto("./");
+  for (let i = 0; i < 10; i++) await page.locator("#next").press("Enter");
+  await expect(page.locator("#practice")).toHaveText(
+    "Ready when you are. Try a hint or explore an answer next time.",
+  );
+  await page.selectOption("#colour", "b");
+  await expect(page.locator("#summary")).toBeHidden();
+  await expect(page.locator("#progress")).toHaveText("Exercise 1 of 10");
+  await expect(page.locator("#board button").first()).toHaveAttribute(
+    "data-square",
+    "h1",
+  );
 });

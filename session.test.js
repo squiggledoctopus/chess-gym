@@ -81,7 +81,7 @@ for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
         checkFinish(session, p, moves[0], "revealed");
         for (const move of moves) {
           session.retry();
-          assert.deepEqual(session.snapshot(), initial);
+          assert.deepEqual(session.snapshot(), { ...initial, reps: i + 1 });
           if (p.proposal) session.preview("after");
           else if (p.mode !== "danger") session.select(move.slice(0, 2));
           session.select(move.slice(2));
@@ -90,6 +90,10 @@ for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
         }
         session.next();
       }
+      assert.equal(session.snapshot().phase, "complete");
+      assert.equal(session.snapshot().reps, 10);
+      session.anotherWorkout();
+      assert.equal(session.snapshot().reps, 0);
       const restart = session.snapshot();
       assert.deepEqual(restart.progress, { current: 1, total: 10 });
       assert.equal(restart.fen, round(bank, mode, colour, random)[0].fen);
@@ -217,12 +221,12 @@ test("preview, wrong guess, hint, reply and comparison after completion", () => 
   session.select("g7");
   checkFinish(session, p, "f6g7", "solved");
   session.preview("after");
-  assert.deepEqual(session.snapshot(), after);
+  assert.deepEqual(session.snapshot(), { ...after, reps: 1 });
   session.retry();
   session.showAnswer();
   checkFinish(session, p, "f6g7", "revealed");
   session.preview("before");
-  assert.deepEqual(session.snapshot(), initial);
+  assert.deepEqual(session.snapshot(), { ...initial, reps: 1 });
 });
 
 test("changing either setting replaces the queue and clears previous progress", () => {
@@ -268,5 +272,70 @@ test("editing a snapshot or the source bank cannot submit or replace an answer",
   session.select("g6");
   assert.equal(session.snapshot().phase, "solved");
   session.retry();
-  assert.deepEqual(session.snapshot(), initial);
+  assert.deepEqual(session.snapshot(), { ...initial, reps: 1 });
 });
+
+test("practice counts once per exercise, including after help", () => {
+  const s = practice("capture");
+  const check = (n) => assert.equal(s.snapshot().reps, n);
+  check(0);
+  s.select("h5");
+  s.select("h6");
+  check(0);
+  s.hint();
+  check(0);
+  s.select("g6");
+  check(1);
+  s.retry();
+  s.select("h5");
+  s.select("g6");
+  s.showAnswer();
+  check(1);
+  s.next();
+  s.select("h5");
+  s.select("g6");
+  check(2);
+  s.next();
+  s.showAnswer();
+  s.showAnswer();
+  check(3);
+  s.snapshot().reps = 55;
+  check(3);
+  s.configure({ mode: "consequence" });
+  check(0);
+  s.preview("after");
+  s.hint();
+  check(0);
+  s.showAnswer();
+  s.preview("before");
+  s.preview("after");
+  s.select("g7");
+  check(1);
+  s.configure({ colour: "b" });
+  check(0);
+  assert.equal(s.snapshot().phase, "before");
+});
+for (const completed of [0, 1, 7]) {
+  test(`finish with ${completed} reps only on explicit advance`, () => {
+    const s = practice("danger");
+    for (let i = 0; i < 10; i++) {
+      s.hint();
+      if (i < completed) s.showAnswer();
+      assert.notEqual(s.snapshot().phase, "complete");
+      s.next();
+    }
+    const end = s.snapshot();
+    assert.equal(end.phase, "complete");
+    assert.equal(end.reps, completed);
+    s.next();
+    s.showAnswer();
+    s.retry();
+    s.hint();
+    s.select("a1");
+    s.preview("before");
+    assert.deepEqual(s.snapshot(), end);
+    s.configure({ mode: "mate" });
+    assert.equal(s.snapshot().reps, 0);
+    assert.equal(s.snapshot().phase, "play");
+  });
+}

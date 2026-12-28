@@ -24,6 +24,7 @@ export function createSession(
   bank,
   { mode = "capture", colour = "w", random = Math.random } = {},
 ) {
+  const reps = new Set();
   const puzzles = structuredClone(bank);
   let settings = { mode, colour };
   let queue, index, puzzle, state;
@@ -31,6 +32,7 @@ export function createSession(
   function snapshot() {
     return structuredClone({
       settings,
+      reps: reps.size,
       progress: { current: index + 1, total: queue.length },
       exercise: puzzle.mode,
       side: puzzle.side,
@@ -42,12 +44,16 @@ export function createSession(
   function configure({ mode = settings.mode, colour = settings.colour }) {
     queue = round(puzzles, mode, colour, random);
     settings = { mode, colour };
+    reps.clear();
     index = 0;
     retry();
   }
 
   function next() {
-    if (index + 1 === queue.length) return configure(settings);
+    if (index + 1 === queue.length) {
+      state = { phase: "complete" };
+      return;
+    }
     index++;
     retry();
   }
@@ -99,6 +105,7 @@ export function createSession(
   function demonstrate(move, solved) {
     const from = move.slice(0, 2),
       to = move.slice(2);
+    reps.add(index);
     state.board[to] = state.board[from];
     state.board[from] = ".";
     state.selected = null;
@@ -208,15 +215,22 @@ export function createSession(
     demonstrate(Object.keys(puzzle.answers)[0], false);
   }
 
+  // Only starting a fresh workout can leave the summary.
+  const duringWorkout =
+    (action) =>
+    (...args) => {
+      if (state.phase !== "complete") action(...args);
+    };
   configure(settings);
   return {
     snapshot,
     configure,
-    select,
-    preview,
-    hint,
-    showAnswer,
-    retry,
-    next,
+    anotherWorkout: () => configure(settings),
+    select: duringWorkout(select),
+    preview: duringWorkout(preview),
+    hint: duringWorkout(hint),
+    showAnswer: duringWorkout(showAnswer),
+    retry: duringWorkout(retry),
+    next: duringWorkout(next),
   };
 }
