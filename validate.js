@@ -33,6 +33,7 @@ const minimums = {
   capture: [10, 20, 20],
   danger: [10, 14, 16],
   mate: [10, 14, 16],
+  fork: [4, 8, 8],
   consequence: [5, 7, 10, 25],
 };
 const ids = tacticalExercises.map((e) => e.id).sort();
@@ -46,7 +47,11 @@ for (const [mode, minimum] of Object.entries(minimums)) {
   for (const side of ["w", "b"]) {
     const pool = bank.filter((p) => p.mode === mode && p.side === side);
     const label = mode + " " + side;
-    assert(pool.length >= 50, label + " needs at least 50 puzzles");
+    const required = mode === "fork" ? 20 : 50;
+    assert(
+      pool.length >= required,
+      label + " needs at least " + required + " puzzles",
+    );
     const counts = minimum.map(() => 0);
     for (const p of pool) {
       const n = p.fen.split(" ")[0].replace(/[^a-z]/gi, "").length;

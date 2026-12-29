@@ -9,6 +9,7 @@ const board = el("board"),
   colour = el("colour");
 let session;
 const icons = {
+  fork: "M16 26V15L5 4M16 15L27 4M5 13V4h9M18 4h9v9",
   foundations: "M4 2h24v24H4Z M12 2v24M20 2v24M4 10h24M4 18h24",
   capture:
     "M4 13h5m14 0h5M16 1v5m0 14v5 M16 4a9 9 0 1 0 .01 0 M16 10a3 3 0 1 0 .01 0",
@@ -96,7 +97,7 @@ function buildBoard(order) {
   });
 }
 
-function draw({ board: position, highlight, guides, interaction }) {
+function draw({ board: position, highlight, guides, interaction, example }) {
   board.classList.toggle(
     "coordinates",
     ["locate", "name"].includes(interaction),
@@ -107,6 +108,7 @@ function draw({ board: position, highlight, guides, interaction }) {
       p = position[sq];
     const owner = p === p.toUpperCase() ? "White" : "Black";
     cell.classList.toggle("selected", sq === highlight.from);
+    cell.classList.toggle("threat", !!example?.targets.includes(sq));
     cell.classList.toggle("target", sq === highlight.to);
     cell.setAttribute("aria-pressed", String(sq === highlight.from));
     cell.setAttribute(
@@ -155,7 +157,7 @@ function render(newPuzzle) {
   el("title").hidden = !title;
   el("title").textContent = title ?? "";
   const teaching = lesson.input === "template";
-  el("train").classList.toggle("teaching", teaching);
+  el("train").classList.toggle("teaching", teaching || Boolean(lesson.example));
   el("task").hidden = teaching ? phase !== "play" : !state.turn;
   el("piece").innerHTML = state.piece ? pieceSVG(state.piece) : "";
   el("naming").hidden = state.interaction !== "name" || phase !== "play";
@@ -168,6 +170,8 @@ function render(newPuzzle) {
     : state.turn
       ? colourName(state.turn) + " to move"
       : (lesson.completion ?? "");
+  el("example").hidden = !state.example;
+  el("example").textContent = state.example?.button ?? "";
   el("preview").hidden = !lesson.preview;
   el("before").setAttribute("aria-pressed", String(phase === "before"));
   el("after").setAttribute("aria-pressed", String(phase === "after"));
@@ -188,7 +192,9 @@ function render(newPuzzle) {
     !newPuzzle &&
     ["solved", "revealed", "wrong", "recapture", "hint"].includes(feedback.kind)
   )
-    status.scrollIntoView({ block: "nearest" });
+    (state.example ? el("example") : status).scrollIntoView({
+      block: "nearest",
+    });
 }
 
 board.onfocusin = (e) => {
@@ -210,6 +216,7 @@ board.onkeydown = (e) => {
 
 el("before").onclick = handle(() => session.preview("before"));
 el("after").onclick = handle(() => session.preview("after"));
+el("example").onclick = handle(() => session.example());
 el("hint").onclick = handle(() => session.hint());
 el("show").onclick = handle(() => session.showAnswer());
 el("retry").onclick = handle(() => {

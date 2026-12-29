@@ -52,7 +52,14 @@ function checkFinish(session, puzzle, move, phase) {
   assert.deepEqual(session.snapshot(), state);
 }
 
-for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
+for (const mode of [
+  "capture",
+  "danger",
+  "mate",
+  "consequence",
+  "fork",
+  "mixed",
+]) {
   for (const colour of ["w", "b", "both"]) {
     test(`play and restart a complete ${mode} round as ${colour}`, () => {
       const session = createSession(bank, { mode, colour, random: seeded(13) });
@@ -339,3 +346,74 @@ for (const completed of [0, 1, 7]) {
     assert.equal(s.snapshot().phase, "play");
   });
 }
+
+test("every fork demonstration follows a legal example and stays one rep", () => {
+  for (const p of bank.filter((p) => p.mode === "fork")) {
+    const pool = [p, ...bank.filter((q) => q !== p)];
+    const s = createSession(pool, {
+      mode: "fork",
+      colour: p.side,
+      random: () => 0,
+    });
+    while (s.snapshot().fen !== p.fen) {
+      assert.notEqual(s.snapshot().phase, "complete");
+      s.next();
+    }
+    s.example();
+    assert.equal(s.snapshot().example, undefined);
+    s.hint();
+    assert.equal(s.snapshot().reps, 0);
+    s.showAnswer();
+    const first = s.snapshot();
+    const move = first.feedback.move;
+    const { king, reply, take } = p.examples[move];
+    assert.deepEqual(first.example.targets, [king, take.slice(2)]);
+    const g = new Chess(p.fen);
+    g.move(move);
+    assert(g.isCheck());
+    s.example();
+    assert.match(s.snapshot().feedback.text, /One possible reply/);
+    g.move(reply);
+    assert.deepEqual(s.snapshot().board, position(g));
+    s.example();
+    const capture = g.move(take);
+    assert.equal(capture.piece, "n");
+    assert(["r", "q"].includes(capture.captured));
+    assert.deepEqual(s.snapshot().board, position(g));
+    assert.equal(s.snapshot().reps, 1);
+    s.example();
+    assert.deepEqual(s.snapshot(), first);
+    s.retry();
+    assert.equal(s.snapshot().example, undefined);
+  }
+});
+
+test("either knight can solve a two-answer fork fixture", () => {
+  const base = bank.find((p) => p.fen.startsWith("8/3k4/8/3n3P/4Q3/8/8/3K4 b"));
+  const fixture = {
+    ...base,
+    fen: base.fen.replace("3K4 b", "3K3n b"),
+    answers: { ...base.answers, h1f2: base.answers.d5c3.replace("c3", "f2") },
+    examples: {
+      ...base.examples,
+      h1f2: { ...base.examples.d5c3, take: "f2e4" },
+    },
+  };
+  const s = createSession([fixture, ...bank], {
+    mode: "fork",
+    colour: "b",
+    random: () => 0,
+  });
+  s.next();
+  s.next();
+  for (const move of Object.keys(fixture.answers)) {
+    s.retry();
+    s.select(move.slice(0, 2));
+    s.select(move.slice(2));
+    checkFinish(s, fixture, move, "solved");
+    s.example();
+    s.example();
+    assert.equal(s.snapshot().board.e4, "n");
+    assert.equal(s.snapshot().reps, 1);
+  }
+});

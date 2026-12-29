@@ -1,3 +1,4 @@
+import { forkChecks } from "./fork-rules.js";
 import { preview, verifyConsequence } from "./move-rules.js";
 import { Chess } from "chess.js";
 import assert from "node:assert/strict";
@@ -95,6 +96,7 @@ const captureChecks = {
 
 // Offline dispatch is deliberately independent of the runtime exercise definitions.
 const validators = {
+  fork: forkChecks,
   capture: {
     ...captureChecks,
     check(game, p, moves, solutions) {
