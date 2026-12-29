@@ -1,6 +1,6 @@
 # Chess Gym
 
-A free Squiggledoctopus practice board for beginners. Pick Spot the capture, Spot the danger, Checkmate in one, Blunder check or Mixed workout. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
+A free Squiggledoctopus practice board for beginners. Start with Chess Foundations or pick Spot the capture, Spot the danger, Checkmate in one, Blunder check or Mixed workout. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
 
 See [Architecture](ARCHITECTURE.md) for the module map, a worked example and guidance on where to make changes.
 
@@ -8,9 +8,9 @@ See [Architecture](ARCHITECTURE.md) for the module map, a worked example and gui
 
 Choose **White**, **Black** or **Both** on the menu, then tap a workout to start. White is the default. **Workouts** takes you back to the menu and discards the unfinished workout. Your colour choice lasts for this visit.
 
-Each workout has ten exercises. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next exercise. A hint or an unanswered skip on its own earns no rep.
+Workouts have ten exercises except for the four-step setup lesson. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next exercise. A hint or an unanswered skip on its own earns no rep.
 
-Take as long as you like on exercise ten. Choose **Finish workout** to see how many reps you practised. **Another workout** samples ten more exercises with the same settings. **Choose a different workout** returns to the menu with your colour preference intact. Progress lives only in memory.
+Take as long as you like on the last exercise. Choose **Finish workout** to see how many reps you practised. **Another workout** starts a fresh round with the same settings. **Choose a different workout** returns to the menu with your colour preference intact. Progress lives only in memory.
 
 On phones, the action buttons sit below a scrollable board and instructions. On short screens or with enlarged text, scroll that area to review the full position and feedback. On wider screens the instructions sit beside the board. Blunder check is the display name for the existing `consequence` exercise.
 
@@ -41,9 +41,18 @@ In Chromium at 320px and 1280px, I compared both colours of all six piece types 
 
 In Chromium at 320px, 390px and 1280px, I compared White and Black kings side by side with queens on both square colours. Both kings share a wide cross above the crown, with a white inset on Black. The queens have pointed crowns. No physical phone was available.
 
+## Chess Foundations
+
+Open **Chess Foundations** to choose either lesson. You can go straight to any tactical workout instead. Both lessons use the selected colour. **Both** alternates the view each step, starting on a random side.
+
+- **Know your board** asks you to find five squares, then name five highlighted squares using File, Rank and Check. Every round includes a corner and a central square. Guides disappear for the last three prompts. Hint restores them. Accessible square labels remain available throughout.
+- **Set up the board** takes four steps. Tap the light near-right corner, place queens and kings, complete the back ranks, then fill four pawn gaps. Tap a square for the piece shown. Identical pieces can go in either matching space. Each completed step earns one rep, regardless of how many pieces it contains. The last solution is a full starting board you can copy before finishing.
+
+Setup uses a fixed sequence of independent templates so you can skip a step without carrying errors forward. These lessons teach coordinates and placement. They have no legal moves or game histories. See [generation and validation](ARCHITECTURE.md#foundations).
+
 ## Training session API
 
-`session.js` owns the current round, board, selection, comparison, feedback and progression. It calls `trainer.js` for sampling and matching answers against the verified data in `puzzles.js`. Offline generation and independent chess.js verification stay outside the runtime. Exercise definitions supply coaching and input behaviour. The session expects a verified bank with enough puzzles for the requested settings.
+`session.js` owns the current round, board, selection, comparison, feedback and progression. It calls `trainer.js` for sampling and matching answers against the verified data in `puzzles.js`. Offline generation and independent chess.js verification stay outside the runtime. Exercise definitions supply coaching and input behaviour. Tactical sessions expect a verified bank with enough puzzles for the requested settings.
 
 `app.js` connects controls to session actions and renders snapshots. It owns keyboard focus, accessible labels, titles and status styling. HTML, CSS and `pieces.js` supply the layout and artwork. A new UI can use the same actions and render its own view without keeping a second queue or deciding which moves are correct.
 
@@ -68,18 +77,21 @@ JS
 
 | Action | Behaviour |
 | --- | --- |
-| `configure({ mode, colour })` | Start a new round. Omitted settings keep their values. Modes are `capture`, `danger`, `mate`, `consequence` and `mixed`. Colours are `w`, `b` and `both`. |
-| `select("e4")` | Choose a piece or destination, or identify an endangered piece. Only a matching answer can solve the puzzle. |
+| `configure({ mode, colour })` | Start a new round. Omitted settings keep their values. Modes are `coordinates`, `setup`, `capture`, `danger`, `mate`, `consequence` and `mixed`. Colours are `w`, `b` and `both`. |
+| `select("e4")` | Locate a square, place a setup piece, choose a piece or destination, or identify an endangered piece. Only a matching answer can solve the puzzle. |
+| `nameSquare("e4")` | Submit a file and rank together during a naming prompt. |
 | `preview("before")` / `preview("after")` | Compare a proposed move. Choose the endangered square in After. Ignored for other exercises. |
-| `hint()` | Restore the starting position with a clue, or open After with a clue. |
-| `showAnswer()` | Demonstrate the first verified move without marking it solved. |
+| `hint()` | Give a clue. Foundations keeps partial placements and restores guides. Tactical hints reopen the starting position or After. |
+| `showAnswer()` | Reveal the target, complete the current setup step or demonstrate the first verified move. |
 | `retry()` | Restart the current puzzle without advancing. |
-| `next()` | Advance even if unanswered. On exercise ten, enter the summary phase. |
+| `next()` | Advance even if unanswered. On the last exercise, enter the summary phase. |
 | `anotherWorkout()` | Reset reps and sample a new workout with the current settings. |
 
 Call `snapshot()` initially and after an action. It returns a detached copy. `settings` and `progress.current` (one-based) / `progress.total` describe the round. `exercise`, learner `side` and starting `fen` identify the puzzle even in Mixed. `board` maps squares to FEN symbols or `.` for empty. `order` runs from the top left to the bottom right in the learner’s orientation. `turn` is the side to move, or `null` after a demonstration. `highlight.from` and `highlight.to` can indicate a proposal, hint or demonstration even when no piece is `selected`.
 
-During an exercise, `phase` is `play`, `before`, `after`, `solved` or `revealed`. Ordinary selections stop at either completed phase. As in the original UI, Hint and the comparison controls can reopen a completed exercise. The `prompt` and `feedback.text` contain the existing learner copy. `feedback.kind` distinguishes instruction, selection, wrong answer (`wrong`), recapture, hint, solved and revealed. Recaptures include the attempted `move` and a legal `reply`. Completed attempts include the demonstrated `move` and its verified `explanation`.
+Foundations snapshots use `interaction` (`locate`, `name`, `orient` or `place`), `guides` and, for placement, `piece` and `placed`. Their `turn` is null and `fen` is undefined.
+
+During an exercise, `phase` is `play`, `before`, `after`, `solved` or `revealed`. Ordinary selections stop at either completed phase. As in the original UI, Hint and the comparison controls can reopen a completed exercise. The `prompt` and `feedback.text` contain the existing learner copy. `feedback.kind` distinguishes instruction, selection, wrong answer (`wrong`), recapture, hint, solved and revealed. Recaptures include the attempted `move` and a legal `reply`. Completed tactical attempts include the demonstrated `move` and its verified `explanation`.
 
 The snapshot’s `reps` counts distinct exercises solved or revealed in this workout. At `phase: "complete"`, read `reps`, `settings` and `progress` for the summary. Board, prompt and feedback are absent. Only `anotherWorkout()` and `configure()` can leave the summary.
 
@@ -87,7 +99,7 @@ The snapshot’s `reps` counts distinct exercises solved or revealed in this wor
 
 The bank contains **400 verified puzzles** from simulated games and hand-crafted lines. Each of the four modes has 50 positions for White and 50 for Black. Mixed draws from these same positions. All 80 earlier exercises and histories are preserved.
 
-Every round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Starting any workout samples a fresh round. Reloading returns to the menu. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
+Every tactical round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Starting any workout samples a fresh round. Reloading returns to the menu. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
 
 - **Mixed** starts with one warmup per mode, adds an intermediate exercise from two randomly chosen modes and ends with a busier example per mode. Each mode appears two or three times. The final proposed move can come from an opening.
 - **Spot the danger** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.

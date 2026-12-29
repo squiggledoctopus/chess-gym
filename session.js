@@ -48,6 +48,10 @@ export function createSession(
   function retry() {
     puzzle = queue[index];
     exercise = registry.exercise(puzzle.mode);
+    if (exercise.input === "template") {
+      state = exercise.begin(puzzle);
+      return;
+    }
     if (exercise.preview) return preview("before");
     start(puzzle.fen, "play");
     state.prompt = exercise.prompt;
@@ -99,6 +103,15 @@ export function createSession(
     };
   }
 
+  function respond(action, value) {
+    if (exercise.input !== "template") return;
+    if (state.phase !== "play") {
+      if (action !== "hint" && action !== "show") return;
+      retry();
+    }
+    exercise.respond(puzzle, state, action, value);
+    if (["solved", "revealed"].includes(state.phase)) reps.add(index);
+  }
   function select(sq) {
     if (
       state.phase === "solved" ||
@@ -106,6 +119,7 @@ export function createSession(
       !state.order.includes(sq)
     )
       return;
+    if (exercise.input === "template") return respond("select", sq);
     if (state.phase === "before") return say("instruction", exercise.beforeTip);
     if (state.phase === "after") {
       const reply = answer(puzzle, sq, registry);
@@ -142,6 +156,7 @@ export function createSession(
   }
 
   function hint() {
+    if (exercise.input === "template") return respond("hint");
     if (exercise.preview) {
       preview("after");
       return say("hint", exercise.hint(puzzle));
@@ -159,6 +174,7 @@ export function createSession(
   }
 
   function showAnswer() {
+    if (exercise.input === "template") return respond("show");
     if (exercise.preview) preview("after");
     else retry();
     demonstrate(Object.keys(puzzle.answers)[0], false);
@@ -176,6 +192,7 @@ export function createSession(
     configure,
     anotherWorkout: () => configure(settings),
     select: duringWorkout(select),
+    nameSquare: duringWorkout((value) => respond("name", value)),
     preview: duringWorkout(preview),
     hint: duringWorkout(hint),
     showAnswer: duringWorkout(showAnswer),

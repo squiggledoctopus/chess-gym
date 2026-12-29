@@ -436,7 +436,7 @@ test("menu remembers colour across abandoned and completed workouts", async ({
 }) => {
   await page.goto("./");
   await expect(page.locator("#train")).toBeHidden();
-  await expect(page.locator("#choices button")).toHaveCount(5);
+  await expect(page.locator("#choices button")).toHaveCount(6);
   await expect(page.getByLabel("Practice colour")).toHaveValue("w");
   await page.selectOption("#colour", "b");
   for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {

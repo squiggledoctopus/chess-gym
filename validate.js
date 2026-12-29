@@ -1,7 +1,8 @@
+import { validateFoundations } from "./foundation-rules.js";
 import assert from "node:assert/strict";
 import bank from "./puzzles.js";
 import histories from "./games.json" with { type: "json" };
-import { exercises, catalog } from "./workouts.js";
+import { tacticalExercises, catalog } from "./workouts.js";
 import { verify, verifiedModes } from "./rules.js";
 import { variants } from "./tools/diversity.js";
 
@@ -34,7 +35,7 @@ const minimums = {
   mate: [10, 14, 16],
   consequence: [5, 7, 10, 25],
 };
-const ids = exercises.map((e) => e.id).sort();
+const ids = tacticalExercises.map((e) => e.id).sort();
 assert.deepEqual(
   verifiedModes.slice().sort(),
   ids,
@@ -94,3 +95,5 @@ for (const [mode, minimum] of Object.entries(minimums)) {
     console.log(label, pool.length, "verified, tiers", counts.join("/"));
   }
 }
+validateFoundations();
+console.log("Verified Foundations templates and responses.");

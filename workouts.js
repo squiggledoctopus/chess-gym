@@ -1,10 +1,33 @@
+import { foundations } from "./exercises/foundations.js";
 import capture from "./exercises/capture.js";
 import danger from "./exercises/danger.js";
 import mate from "./exercises/mate.js";
 import consequence from "./exercises/consequence.js";
 
-export const exercises = [capture, danger, mate, consequence];
+export const tacticalExercises = [capture, danger, mate, consequence];
+export const exercises = [...tacticalExercises, ...foundations];
 export const workouts = [
+  {
+    id: "foundations",
+    name: "Chess Foundations",
+    children: ["coordinates", "setup"],
+    icon: "foundations",
+    benefit: "Get to know the board and set it up.",
+  },
+  {
+    id: "coordinates",
+    name: "Know your board",
+    members: ["coordinates"],
+    icon: "capture",
+    benefit: "Find and name squares · 10 exercises",
+  },
+  {
+    id: "setup",
+    name: "Set up the board",
+    members: ["setup"],
+    icon: "mate",
+    benefit: "Build the starting position · 4 steps",
+  },
   {
     id: "capture",
     name: capture.name,
@@ -41,7 +64,14 @@ export const workouts = [
     icon: "mixed",
   },
 ];
-export const menu = ["capture", "danger", "mate", "consequence", "mixed"];
+export const menu = [
+  "foundations",
+  "capture",
+  "danger",
+  "mate",
+  "consequence",
+  "mixed",
+];
 
 function index(items, label) {
   const map = new Map();
@@ -59,6 +89,15 @@ function index(items, label) {
 export function createCatalog(definitions, plans, visible) {
   const exercise = index(definitions, "exercise");
   for (const e of definitions) {
+    if (e.input === "template") {
+      if (
+        ![e.generate, e.begin, e.respond].every(
+          (fn) => typeof fn === "function",
+        )
+      )
+        throw Error("Incomplete exercise " + e.id);
+      continue;
+    }
     if (
       !["square", "move"].includes(e.input) ||
       typeof e.tier !== "function" ||
@@ -74,13 +113,26 @@ export function createCatalog(definitions, plans, visible) {
   }
   const workout = index(
     plans.map((w) => {
+      if (w.children) {
+        if (
+          w.members ||
+          !w.children.length ||
+          new Set(w.children).size !== w.children.length
+        )
+          throw Error("Invalid group " + w.id);
+        return { ...w, children: Object.freeze([...w.children]) };
+      }
       if (
         !Array.isArray(w.members) ||
         !w.members.length ||
         new Set(w.members).size !== w.members.length
       )
         throw Error("Invalid members for " + w.id);
-      w.members.forEach(exercise);
+      if (
+        w.members.map(exercise).some((e) => e.input === "template") &&
+        w.members.length !== 1
+      )
+        throw Error("Template lessons require their own workout");
       return { ...w, members: Object.freeze([...w.members]) };
     }),
     "workout",
@@ -88,7 +140,7 @@ export function createCatalog(definitions, plans, visible) {
   if (new Set(visible).size !== visible.length)
     throw Error("Duplicate menu entry");
   const cards = visible.map(workout);
-  for (const w of cards)
+  for (const w of cards.flatMap((c) => [c, ...(c.children ?? []).map(workout)]))
     if (!w.icon || !w.benefit) throw Error("Incomplete menu card " + w.id);
   return Object.freeze({ exercise, workout, cards: Object.freeze(cards) });
 }

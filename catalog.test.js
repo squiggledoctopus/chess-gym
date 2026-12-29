@@ -68,7 +68,7 @@ test("registration, membership and menu order are independent", () => {
   const mixed = sample(hidden);
   assert.equal(mixed.length, 10);
   assert.equal(new Set(mixed.map((p) => p.fen)).size, 10);
-  for (const e of definitions)
+  for (const e of definitions.filter((e) => e.input !== "template"))
     assert.equal(mixed.filter((p) => p.mode === e.id).length, 2);
 });
 
