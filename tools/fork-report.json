@@ -1,0 +1,61 @@
+{
+  "seed": 21,
+  "max_games": 6000,
+  "games": 743,
+  "attempted": 45366,
+  "accepted": 40,
+  "rejected": {
+    "duplicate": 0,
+    "mirror or near duplicate": 0,
+    "no clear fork": 19528,
+    "outside open quotas": 25798
+  },
+  "targets": {
+    "fork/w/warmup": 4,
+    "fork/w/choice": 8,
+    "fork/w/busy": 8,
+    "fork/b/warmup": 4,
+    "fork/b/choice": 8,
+    "fork/b/busy": 8
+  },
+  "shortfall": {},
+  "coverage": {
+    "fork/w/choice": {
+      "rook/single": 6,
+      "queen/single": 2
+    },
+    "fork/b/warmup": {
+      "queen/single": 2,
+      "rook/single": 2
+    },
+    "fork/b/choice": {
+      "queen/single": 4,
+      "rook/single": 4
+    },
+    "fork/w/warmup": {
+      "rook/single": 1,
+      "queen/single": 3
+    },
+    "fork/w/busy": {
+      "rook/single": 5,
+      "queen/single": 3
+    },
+    "fork/b/busy": {
+      "rook/single": 7,
+      "queen/single": 1
+    }
+  },
+  "pieces": {
+    "fork": {
+      "6": 6,
+      "5": 8,
+      "7": 10,
+      "9": 5,
+      "11": 4,
+      "10": 2,
+      "12": 1,
+      "8": 3,
+      "15": 1
+    }
+  }
+}

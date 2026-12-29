@@ -37,12 +37,18 @@ For example, this plan in `workouts` reuses two existing exercises. Add `"safety
 For a tactical exercise, follow these steps. For a teaching template see [Foundations](#foundations).
 
 1. Define the chess rule and negative fixtures in [rules.test.js](rules.test.js). Implement independent solution enumeration and move checks in [rules.js](rules.js). Keep legal analysis offline. [board.js](board.js) supplies neutral square and piece names.
-2. Follow [mate.js](exercises/mate.js) for move input or [danger.js](exercises/danger.js) for square input. Supply a stable ID matching the bank’s `mode`, name, prompt, tip, tier function and wrong-answer feedback. [consequence.js](exercises/consequence.js) shows proposal previews and custom hints. Both inputs demonstrate one verified move. Multi-move play would need new session transitions and UI tests.
+2. Follow [mate.js](exercises/mate.js) for move input or [danger.js](exercises/danger.js) for square input. Supply a stable ID matching the bank’s `mode`, name, prompt, tip, tier function and wrong-answer feedback. [consequence.js](exercises/consequence.js) shows proposal previews and custom hints. Both inputs accept a single answer. An optional `example` capability can demonstrate further verified moves.
 3. Register the definition, choose memberships and optionally add a standalone plan. Visible plans need a benefit and an icon supported by [app.js](app.js). Exercise titles come from definitions even when no corresponding card exists.
 4. Extend the [offline generator](tools/README.md), search targets and [smoke configuration](tools/smoke.json) for both colours. Add coverage floors in [validate.js](validate.js) and verify tier agreement against independent checks. Review generated content and histories together.
 5. Exercise the new rule in headless sessions and browser tests. [catalog.test.js](catalog.test.js) shows how to inject a test catalog and check membership independently of visibility. Run the [full checks](README.md#verify).
 
 A single-member tactical plan uses two warmups, four choices and four busy positions unless its definition supplies a ten-slot progression. With two to five members, each gets a warmup and a final challenge. Shuffled passes fill intervening choice slots. Larger groups cycle through a shuffled list using the standard tier counts. Above ten members only ten appear per round. Each slot needs a fresh matching position for its assigned colour.
+
+## Example continuations
+
+[Find the fork](exercises/fork.js) uses ordinary move input, the standard density tiers and a standalone workout. The original Mixed membership stays explicit. [fork-rules.js](fork-rules.js) independently enumerates legal knight forks, every check evasion and the subsequent capture using chess.js. Each accepted answer has a matching `examples` record with the attacked king square, a legal reply and the knight capture. The [offline guide](tools/README.md#reproduce-find-the-fork) describes the conservative position filters.
+
+After an answer, the exercise definition supplies highlight squares, labels and demonstration moves. The session’s `example()` action advances the board and feedback while keeping the original answer and completed phase. The browser only renders the current step. Replay, retry and reveal use the existing rep set. A lesson with branching learner replies would need additional transitions.
 
 ## Foundations
 

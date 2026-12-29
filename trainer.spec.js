@@ -35,6 +35,7 @@ for (const width of [320, 390, 1280]) {
         "danger",
         "mate",
         "consequence",
+        "fork",
         "mixed",
       ]) {
         await start(page, mode);
@@ -126,6 +127,26 @@ for (const width of [320, 390, 1280]) {
           await click(to);
           await expect(status).toHaveText("Well spotted! " + explanation);
           await expect(status).toHaveClass(/good/);
+          if (mode === "fork") {
+            const game = new Chess(p.fen);
+            game.move(move);
+            const { king, reply, take } = p.examples[move];
+            const example = page.locator("#example");
+            await expect(cell(king)).toHaveClass(/threat/);
+            await expect(cell(take.slice(2))).toHaveClass(/threat/);
+            await expect(example).toHaveAccessibleName(
+              "Show one possible reply",
+            );
+            await example.press("Enter");
+            game.move(reply);
+            expect(await readBoard(page)).toEqual(expectedBoard(game, side));
+            await expect(status).toContainText("One possible reply");
+            await example.press("Space");
+            game.move(take);
+            expect(await readBoard(page)).toEqual(expectedBoard(game, side));
+            await expect(page.locator("#next")).toBeInViewport({ ratio: 1 });
+            await example.click();
+          }
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth),
           ).toBe(width);
@@ -436,7 +457,7 @@ test("menu remembers colour across abandoned and completed workouts", async ({
 }) => {
   await page.goto("./");
   await expect(page.locator("#train")).toBeHidden();
-  await expect(page.locator("#choices button")).toHaveCount(6);
+  await expect(page.locator("#choices button")).toHaveCount(7);
   await expect(page.getByLabel("Practice colour")).toHaveValue("w");
   await page.selectOption("#colour", "b");
   for (const mode of ["capture", "danger", "mate", "consequence", "mixed"]) {
@@ -591,4 +612,24 @@ test("Back unwinds screens, Forward opens a fresh lesson and home can exit", asy
   await expect(home).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(outside);
+});
+
+test("keyboard fork examples count once through Finish", async ({ page }) => {
+  await page.goto("./");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await start(page, "fork");
+  for (let i = 1; i <= 10; i++) {
+    await page.locator("#show").press("Enter");
+    for (let i = 0; i < 2; i++) {
+      await expect(page.locator("#board")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("#example")).toBeInViewport({ ratio: 1 });
+      await page.locator("#example").press("Enter");
+    }
+    if (i === 10)
+      await expect(page.locator("#next")).toHaveAccessibleName(
+        "Finish workout",
+      );
+    await page.locator("#next").press("Enter");
+  }
+  await expect(page.locator("#practice")).toContainText("10 reps");
 });

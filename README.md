@@ -1,6 +1,6 @@
 # Chess Gym
 
-A free Squiggledoctopus practice board for beginners. Start with Chess Foundations or pick Spot the capture, Spot the danger, Checkmate in one, Blunder check or Mixed workout. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
+A free Squiggledoctopus practice board for beginners. Start with Chess Foundations or pick Spot the capture, Spot the danger, Checkmate in one, Blunder check, Find the fork or Mixed workout. Choose a piece and destination, or just the endangered piece when the opponent moves next. Use taps, clicks or arrow keys with Enter/Space. Retry restores the board. Hint gives a clue and Show answer plays one solution.
 
 See [Architecture](ARCHITECTURE.md) for the module map, a worked example and guidance on where to make changes.
 
@@ -79,12 +79,13 @@ JS
 
 | Action | Behaviour |
 | --- | --- |
-| `configure({ mode, colour })` | Start a new round. Omitted settings keep their values. Modes are `coordinates`, `setup`, `capture`, `danger`, `mate`, `consequence` and `mixed`. Colours are `w`, `b` and `both`. |
+| `configure({ mode, colour })` | Start a new round. Omitted settings keep their values. Modes are `coordinates`, `setup`, `capture`, `danger`, `mate`, `consequence`, `fork` and `mixed`. Colours are `w`, `b` and `both`. |
 | `select("e4")` | Locate a square, place a setup piece, choose a piece or destination, or identify an endangered piece. Only a matching answer can solve the puzzle. |
 | `nameSquare("e4")` | Submit a file and rank together during a naming prompt. |
 | `preview("before")` / `preview("after")` | Compare a proposed move. Choose the endangered square in After. Ignored for other exercises. |
 | `hint()` | Give a clue. Foundations keeps partial placements and restores guides. Tactical hints reopen the starting position or After. |
 | `showAnswer()` | Reveal the target, complete the current setup step or demonstrate the first verified move. |
+| `example()` | After a fork, step through a possible reply, the capture and back to the fork. The snapshot’s `example` supplies the step index, highlighted targets and button text. No extra reps. |
 | `retry()` | Restart the current puzzle without advancing. |
 | `next()` | Advance even if unanswered. On the last exercise, enter the summary phase. |
 | `anotherWorkout()` | Reset reps and sample a new workout with the current settings. |
@@ -99,12 +100,12 @@ The snapshot’s `reps` counts distinct exercises solved or revealed in this wor
 
 ## Puzzle bank
 
-The bank contains **400 verified puzzles** from simulated games and hand-crafted lines. Each of the four modes has 50 positions for White and 50 for Black. Mixed draws from these same positions. All 80 earlier exercises and histories are preserved.
+The bank contains **440 verified puzzles** from simulated games and hand-crafted lines. Mixed still draws from the original four modes, each with 50 positions for White and 50 for Black. All 400 puzzles and histories are preserved. Find the fork has 20 positions per colour and its own card.
 
 Every tactical round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Starting any workout samples a fresh round. Reloading a workout starts it over. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
 
 - **Mixed** starts with one warmup per mode, adds an intermediate exercise from two randomly chosen modes and ends with a busier example per mode. Each mode appears two or three times. The final proposed move can come from an opening.
-- **Spot the danger** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.
+- **Spot the danger**, **Find the fork** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.
 - **Blunder check** draws one sparse, two intermediate and two busier examples, then five full opening boards. Every standalone round covers all three causes. The sampler prefers different proposed moves when possible.
 - **Spot the capture** follows the three stages below. Mixed keeps their order with fewer examples.
 
@@ -114,13 +115,21 @@ Every tactical round has **10 distinct puzzles**. White is the default. Choose B
 
 Every choice offers at least one free capture and at least one legal capture the opponent can take back. Try a defended target to see which piece could take yours back. A trade can be a good chess move even though it fails this exercise. All qualifying free captures count.
 
+### Find the fork
+
+A fork attacks two or more pieces with one piece. Choose a knight and a square where it checks the king and attacks a queen or rook. The opponent must answer the check, which makes it hard to save both pieces. In these exercises the knight can legally take the target after every reply.
+
+Solving or revealing highlights both threats. **Show one possible reply** moves the king. **Show the knight capture** completes the example. **See the fork again** returns to the checking move. You can advance at any time.
+
+The [fork report](tools/fork-report.md) covers 40 simulated positions. The [screening rules](tools/README.md#reproduce-find-the-fork) exclude immediate tactical distractions. Other moves may be strategically sound. The exercise makes no claim about best play or the eventual game result.
+
 ### Producing and validating puzzles
 
 Follow the [offline pipeline guide](tools/README.md) to install the pinned Python dependency, take a bank snapshot, generate into a new directory, review the reports and stage a verified batch. It includes the exact commands to reproduce the expansion. See the [quality report](tools/report.md) or [JSON](tools/report.json) for coverage, density and rejection counts. CI runs both the complete bank validator and a bounded deterministic pipeline test. The browser only needs the static exercise data. Generation and legal history replay run offline.
 
 The following fields appear in `puzzles.js`.
 
-- `mode` — `capture`, `danger`, `mate` or `consequence`.
+- `mode` — `capture`, `danger`, `mate`, `fork` or `consequence`.
 - `side` — learner colour (`w` or `b`), always at the bottom.
 - `fen` — full position, including the opponent's turn for danger.
 - `answers` — every accepted move in coordinate notation (e.g. `h5g6`) mapped to its explanation. Danger matches the destination. Mate accepts every mating move.

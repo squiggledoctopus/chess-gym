@@ -1,3 +1,4 @@
+import { forks } from "./fork-rules.js";
 import { preview, verifyConsequence } from "./move-rules.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -68,7 +69,7 @@ function level(p) {
 }
 
 const modes = ["capture", "danger", "mate", "consequence"];
-for (const mode of [...modes, "mixed"]) {
+for (const mode of [...modes, "fork", "mixed"]) {
   for (const side of ["w", "b", "both"]) {
     test(mode + " seeded rounds for " + side, () => {
       const sample = (seed) => round(bank, mode, side, seeded(seed));
@@ -288,5 +289,45 @@ test("a black knight on b1 cannot develop from its home square", () => {
         replies,
       ),
     /home square/,
+  );
+});
+
+test("apparent knight forks must survive every legal defence", () => {
+  const check = (fen) => {
+    const game = new Chess(fen);
+    return forks(game, mates(game)).map((m) => m.lan);
+  };
+  // The rook pins d5 to the black king. With a pawn on b2 instead, bxc3 ends the check.
+  assert.deepEqual(check("8/3k4/8/3n3P/4Q3/8/3R4/3K4 b - - 0 64"), []);
+  assert.throws(
+    () => check("8/3k4/8/3n3P/4Q3/8/1P6/3K4 b - - 0 64"),
+    /capture during evasion/,
+  );
+  assert.throws(
+    () => check("1n6/2r5/3N1k2/6b1/8/8/2r5/5K2 w - - 5 60"),
+    /immediate counterplay/,
+  );
+  assert.throws(
+    () => check("3r2nk/8/6K1/4N3/8/8/8/8 w - - 0 1"),
+    /competing mate/,
+  );
+  assert.deepEqual(check("8/3k4/8/3n3P/4Q3/8/8/3K3n b - - 0 64").sort(), [
+    "d5c3",
+    "h1f2",
+  ]);
+});
+test("reject fabricated fork facts, examples and material claims", () => {
+  const p = bank.find((p) => p.mode === "fork");
+  const key = Object.keys(p.answers)[0];
+  for (const patch of [{ king: "a1" }, { reply: "a1a2" }, { take: "e8a1" }]) {
+    const bad = structuredClone(p);
+    Object.assign(bad.examples[key], patch);
+    assert.throws(() => verify(bad, histories[p.fen]), /unverified example/);
+  }
+  assert.throws(() =>
+    verify(
+      { ...p, answers: { [key]: "This wins the queen for free." } },
+      histories[p.fen],
+    ),
   );
 });

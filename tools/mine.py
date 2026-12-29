@@ -225,9 +225,11 @@ def development(b, m):
     return 0
 
 
-def positions(rng, opening):
+def positions(rng, opening, preserve=False):
     b = chess.Board()
-    for ply in range(14 if opening else 115):
+    learner = rng.choice([True, False]) if preserve else None
+    keep_queen = preserve and rng.random() < 0.65
+    for ply in range(14 if opening else 180 if preserve else 115):
         moves = list(b.legal_moves)
         if (
             not moves
@@ -252,6 +254,17 @@ def positions(rng, opening):
             if not sum(weights):
                 break
             move = rng.choices(moves, weights)[0]
+        elif preserve:
+            # Bias simulated exchanges toward retaining the last knight and target.
+            knights = b.knights & b.occupied_co[learner]
+            targets = (b.queens if keep_queen else b.queens | b.rooks) & b.occupied_co[not learner]
+            protected = {chess.lsb(bb) for bb in (knights, targets) if bb.bit_count() == 1}
+            allowed = [m for m in moves if m.to_square not in protected and not m.promotion]
+            if not allowed:
+                break
+            captures = [m for m in allowed if b.is_capture(m)]
+            quiet = [m for m in allowed if not b.is_capture(m)]
+            move = rng.choice((captures if n > 7 or (n > 5 and rng.random() < 0.18) else quiet) or allowed)
         elif caps and (n > 9 or rng.random() < 0.58):
             move = rng.choice(caps)
         else:
@@ -262,3 +275,47 @@ def positions(rng, opening):
             )
             move = rng.choice(checks or moves)
         b.push(move)
+
+
+def forks(b, moves):
+    """Keep only clear single-target forks with a safe continuation."""
+    answers, examples = {}, {}
+    king = b.king(not b.turn)
+    heavy = (b.queens | b.rooks) & b.occupied_co[not b.turn]
+    if not heavy or not b.knights & b.occupied_co[b.turn]:
+        return None
+    for m in moves:
+        if b.piece_type_at(m.from_square) != chess.KNIGHT:
+            continue
+        attacks = chess.BB_KNIGHT_ATTACKS[m.to_square]
+        targets = attacks & heavy
+        if not (attacks & chess.BB_SQUARES[king] and targets):
+            continue
+        if targets.bit_count() != 1:
+            return None
+        target = chess.lsb(targets)
+        piece = name(b.piece_type_at(target))
+        take = chess.Move(m.to_square, target)
+        with played(b, m):
+            replies = sorted(b.legal_moves, key=lambda r: r.uci())
+            if not replies or b.is_game_over():
+                return None
+            for reply in replies:
+                if b.is_capture(reply) or b.gives_check(reply):
+                    return None
+                with played(b, reply):
+                    if b.is_game_over() or not b.is_legal(take):
+                        return None
+                    with played(b, take):
+                        if b.is_game_over() or any(
+                            r.promotion or b.is_capture(r) or b.gives_check(r)
+                            for r in b.legal_moves
+                        ):
+                            return None
+        answers[m.uci()] = (
+            f"The knight on {sq(m.to_square)} checks the king on {sq(king)} "
+            f"and attacks the {piece} on {sq(target)}. "
+            f"After any legal reply it can take the {piece}."
+        )
+        examples[m.uci()] = dict(king=sq(king), reply=replies[0].uci(), take=take.uci())
+    return dict(answers=answers, examples=examples) if answers else None

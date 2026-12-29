@@ -1,10 +1,11 @@
+import fork from "./exercises/fork.js";
 import { foundations } from "./exercises/foundations.js";
 import capture from "./exercises/capture.js";
 import danger from "./exercises/danger.js";
 import mate from "./exercises/mate.js";
 import consequence from "./exercises/consequence.js";
 
-export const tacticalExercises = [capture, danger, mate, consequence];
+export const tacticalExercises = [capture, danger, mate, consequence, fork];
 export const exercises = [...tacticalExercises, ...foundations];
 export const workouts = [
   {
@@ -57,6 +58,13 @@ export const workouts = [
     icon: "consequence",
   },
   {
+    id: "fork",
+    name: fork.name,
+    members: ["fork"],
+    icon: "fork",
+    benefit: "Attack two pieces with one knight.",
+  },
+  {
     id: "mixed",
     name: "Mixed workout",
     members: ["capture", "danger", "mate", "consequence"],
@@ -70,6 +78,7 @@ export const menu = [
   "danger",
   "mate",
   "consequence",
+  "fork",
   "mixed",
 ];
 

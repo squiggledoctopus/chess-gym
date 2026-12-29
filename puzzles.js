@@ -4159,4 +4159,604 @@ export default [
       h2a2: "The rook moves from h2 to a2. The king is in check with no legal escape.",
     },
   },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "1n6/2r5/3N1k2/6b1/8/8/8/5K2 w - - 5 60",
+    answers: {
+      d6e8: "The knight on e8 checks the king on f6 and attacks the rook on c7. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d6e8: {
+        king: "f6",
+        reply: "f6e5",
+        take: "e8c7",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/3k4/8/3n3P/4Q3/8/8/3K4 b - - 0 64",
+    answers: {
+      d5c3: "The knight on c3 checks the king on d1 and attacks the queen on e4. After any legal reply it can take the queen.",
+    },
+    examples: {
+      d5c3: {
+        king: "d1",
+        reply: "d1c1",
+        take: "c3e4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "3N4/8/3k4/r6P/P7/8/5K2/4R3 w - - 1 58",
+    answers: {
+      d8b7: "The knight on b7 checks the king on d6 and attacks the rook on a5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d8b7: {
+        king: "d6",
+        reply: "d6c6",
+        take: "b7a5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "4k3/8/8/2K5/6P1/2n5/3R4/8 b - - 18 76",
+    answers: {
+      c3e4: "The knight on e4 checks the king on c5 and attacks the rook on d2. After any legal reply it can take the rook.",
+    },
+    examples: {
+      c3e4: {
+        king: "c5",
+        reply: "c5b4",
+        take: "e4d2",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/8/2k5/8/2P5/P1n3Q1/8/R1K5 b - - 3 48",
+    answers: {
+      c3e2: "The knight on e2 checks the king on c1 and attacks the queen on g3. After any legal reply it can take the queen.",
+    },
+    examples: {
+      c3e2: {
+        king: "c1",
+        reply: "c1b1",
+        take: "e2g3",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "1n6/8/k7/3r2p1/8/1K1N4/8/8 w - - 13 61",
+    answers: {
+      d3b4: "The knight on b4 checks the king on a6 and attacks the rook on d5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d3b4: {
+        king: "a6",
+        reply: "a6a5",
+        take: "b4d5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/7N/8/k4K2/2n5/8/2R5/8 b - - 9 46",
+    answers: {
+      c4e3: "The knight on e3 checks the king on f5 and attacks the rook on c2. After any legal reply it can take the rook.",
+    },
+    examples: {
+      c4e3: {
+        king: "f5",
+        reply: "f5e4",
+        take: "e3c2",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/5k2/1P6/8/1B2n3/3Q4/1P6/7K b - - 12 51",
+    answers: {
+      e4f2: "The knight on f2 checks the king on h1 and attacks the queen on d3. After any legal reply it can take the queen.",
+    },
+    examples: {
+      e4f2: {
+        king: "h1",
+        reply: "h1g1",
+        take: "f2d3",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/4k3/1p6/8/2Q1n3/8/8/5K2 b - - 34 54",
+    answers: {
+      e4d2: "The knight on d2 checks the king on f1 and attacks the queen on c4. After any legal reply it can take the queen.",
+    },
+    examples: {
+      e4d2: {
+        king: "f1",
+        reply: "f1e1",
+        take: "d2c4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "7k/4b3/8/Rp2p3/8/8/8/K1n5 b - - 53 71",
+    answers: {
+      c1b3: "The knight on b3 checks the king on a1 and attacks the rook on a5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      c1b3: {
+        king: "a1",
+        reply: "a1a2",
+        take: "b3a5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/1k6/7p/8/4r3/3N4/2K5/8 w - - 45 64",
+    answers: {
+      d3c5: "The knight on c5 checks the king on b7 and attacks the rook on e4. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d3c5: {
+        king: "b7",
+        reply: "b7a7",
+        take: "c5e4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/8/1k3b2/N5p1/8/r7/2K5/8 w - - 55 89",
+    answers: {
+      a5c4: "The knight on c4 checks the king on b6 and attacks the rook on a3. After any legal reply it can take the rook.",
+    },
+    examples: {
+      a5c4: {
+        king: "b6",
+        reply: "b6a6",
+        take: "c4a3",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/4K1k1/5N2/2n5/5q2/8/8/8 w - - 22 67",
+    answers: {
+      f6h5: "The knight on h5 checks the king on g7 and attacks the queen on f4. After any legal reply it can take the queen.",
+    },
+    examples: {
+      f6h5: {
+        king: "g7",
+        reply: "g7g6",
+        take: "h5f4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/8/N3k3/p6p/8/Pr6/5K1P/3R4 w - - 0 38",
+    answers: {
+      a6c5: "The knight on c5 checks the king on e6 and attacks the rook on b3. After any legal reply it can take the rook.",
+    },
+    examples: {
+      a6c5: {
+        king: "e6",
+        reply: "e6e5",
+        take: "c5b3",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "2b5/8/p2k4/5p2/3n3P/2P5/7R/4K3 b - - 1 29",
+    answers: {
+      d4f3: "The knight on f3 checks the king on e1 and attacks the rook on h2. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d4f3: {
+        king: "e1",
+        reply: "e1d1",
+        take: "f3h2",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/8/8/3P1nk1/4K3/p7/P7/7R b - - 4 41",
+    answers: {
+      f5g3: "The knight on g3 checks the king on e4 and attacks the rook on h1. After any legal reply it can take the rook.",
+    },
+    examples: {
+      f5g3: {
+        king: "e4",
+        reply: "e4d3",
+        take: "g3h1",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "1n2kb2/7r/1Q5p/4K3/8/6P1/1P2P3/5B2 b - - 2 25",
+    answers: {
+      b8d7: "The knight on d7 checks the king on e5 and attacks the queen on b6. After any legal reply it can take the queen.",
+    },
+    examples: {
+      b8d7: {
+        king: "e5",
+        reply: "e5d4",
+        take: "d7b6",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "4N1k1/8/6p1/6P1/4r3/7p/8/3K4 w - - 16 75",
+    answers: {
+      e8f6: "The knight on f6 checks the king on g8 and attacks the rook on e4. After any legal reply it can take the rook.",
+    },
+    examples: {
+      e8f6: {
+        king: "g8",
+        reply: "g8f7",
+        take: "f6e4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/6K1/4k3/7q/1p6/1b5N/8/8 w - - 25 72",
+    answers: {
+      h3f4: "The knight on f4 checks the king on e6 and attacks the queen on h5. After any legal reply it can take the queen.",
+    },
+    examples: {
+      h3f4: {
+        king: "e6",
+        reply: "e6d6",
+        take: "f4h5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "7r/8/8/4N1k1/2P5/1K6/3PP3/8 w - - 1 34",
+    answers: {
+      e5f7: "The knight on f7 checks the king on g5 and attacks the rook on h8. After any legal reply it can take the rook.",
+    },
+    examples: {
+      e5f7: {
+        king: "g5",
+        reply: "g5f4",
+        take: "f7h8",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "4k3/8/8/8/2PnPK2/8/8/6Q1 b - - 0 58",
+    answers: {
+      d4e2: "The knight on e2 checks the king on f4 and attacks the queen on g1. After any legal reply it can take the queen.",
+    },
+    examples: {
+      d4e2: {
+        king: "f4",
+        reply: "f4e3",
+        take: "e2g1",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/7k/2ppN3/8/p3q3/8/7K/8 w - - 1 44",
+    answers: {
+      e6g5: "The knight on g5 checks the king on h7 and attacks the queen on e4. After any legal reply it can take the queen.",
+    },
+    examples: {
+      e6g5: {
+        king: "h7",
+        reply: "h7g6",
+        take: "g5e4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "8/4pk2/8/4K3/8/5q1N/8/8 w - - 5 86",
+    answers: {
+      h3g5: "The knight on g5 checks the king on f7 and attacks the queen on f3. After any legal reply it can take the queen.",
+    },
+    examples: {
+      h3g5: {
+        king: "f7",
+        reply: "f7e8",
+        take: "g5f3",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "1k3N2/8/5q2/2p5/8/6K1/8/8 w - - 7 60",
+    answers: {
+      f8d7: "The knight on d7 checks the king on b8 and attacks the queen on f6. After any legal reply it can take the queen.",
+    },
+    examples: {
+      f8d7: {
+        king: "b8",
+        reply: "b8a7",
+        take: "d7f6",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "2k5/8/8/3b1P1R/7P/7n/4K3/8 b - - 17 50",
+    answers: {
+      h3f4: "The knight on f4 checks the king on e2 and attacks the rook on h5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      h3f4: {
+        king: "e2",
+        reply: "e2d1",
+        take: "f4h5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "5k2/1K3p2/1Np1p2b/2q5/8/6p1/8/8 w - - 3 45",
+    answers: {
+      b6d7: "The knight on d7 checks the king on f8 and attacks the queen on c5. After any legal reply it can take the queen.",
+    },
+    examples: {
+      b6d7: {
+        king: "f8",
+        reply: "f8e7",
+        take: "d7c5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "6b1/8/8/R1B4p/2k5/8/3n4/2K5 b - - 19 56",
+    answers: {
+      d2b3: "The knight on b3 checks the king on c1 and attacks the rook on a5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d2b3: {
+        king: "c1",
+        reply: "c1b1",
+        take: "b3a5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/8/8/8/4P3/6P1/1k1K4/4n1Q1 b - - 25 60",
+    answers: {
+      e1f3: "The knight on f3 checks the king on d2 and attacks the queen on g1. After any legal reply it can take the queen.",
+    },
+    examples: {
+      e1f3: {
+        king: "d2",
+        reply: "d2d1",
+        take: "f3g1",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "4k3/4pp2/p7/6P1/1R6/N7/1n6/2B1K3 b - - 2 28",
+    answers: {
+      b2d3: "The knight on d3 checks the king on e1 and attacks the rook on b4. After any legal reply it can take the rook.",
+    },
+    examples: {
+      b2d3: {
+        king: "e1",
+        reply: "e1d1",
+        take: "d3b4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "5b1r/4kp1p/8/q5P1/1N6/3K4/8/8 w - - 3 26",
+    answers: {
+      b4c6: "The knight on c6 checks the king on e7 and attacks the queen on a5. After any legal reply it can take the queen.",
+    },
+    examples: {
+      b4c6: {
+        king: "e7",
+        reply: "e7d6",
+        take: "c6a5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "5r2/R1pkp2p/8/n7/1K6/8/6PP/8 b - - 0 26",
+    answers: {
+      a5c6: "The knight on c6 checks the king on b4 and attacks the rook on a7. After any legal reply it can take the rook.",
+    },
+    examples: {
+      a5c6: {
+        king: "b4",
+        reply: "b4a3",
+        take: "c6a7",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "2b1r3/3p3k/6p1/5p1N/1p6/3P4/P5n1/K7 w - - 0 33",
+    answers: {
+      h5f6: "The knight on f6 checks the king on h7 and attacks the rook on e8. After any legal reply it can take the rook.",
+    },
+    examples: {
+      h5f6: {
+        king: "h7",
+        reply: "h7g7",
+        take: "f6e8",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "8/8/3K4/P1n2P1p/8/2R1P3/7k/8 b - - 16 46",
+    answers: {
+      c5e4: "The knight on e4 checks the king on d6 and attacks the rook on c3. After any legal reply it can take the rook.",
+    },
+    examples: {
+      c5e4: {
+        king: "d6",
+        reply: "d6c6",
+        take: "e4c3",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "1k3N2/8/2p5/p1r4p/7P/3K1P2/6PR/8 w - - 4 39",
+    answers: {
+      f8d7: "The knight on d7 checks the king on b8 and attacks the rook on c5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      f8d7: {
+        king: "b8",
+        reply: "b8a7",
+        take: "d7c5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "1N1k2n1/8/8/3n1p1p/3q4/8/8/2K5 w - - 1 40",
+    answers: {
+      b8c6: "The knight on c6 checks the king on d8 and attacks the queen on d4. After any legal reply it can take the queen.",
+    },
+    examples: {
+      b8c6: {
+        king: "d8",
+        reply: "d8c7",
+        take: "c6d4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "7r/5k1p/8/8/r2p1P2/7P/4K3/b4n1R b - - 5 26",
+    answers: {
+      f1g3: "The knight on g3 checks the king on e2 and attacks the rook on h1. After any legal reply it can take the rook.",
+    },
+    examples: {
+      f1g3: {
+        king: "e2",
+        reply: "e2d1",
+        take: "g3h1",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "1n2k3/7N/1p6/3r4/3P4/8/2P2P2/5K2 w - - 3 31",
+    answers: {
+      h7f6: "The knight on f6 checks the king on e8 and attacks the rook on d5. After any legal reply it can take the rook.",
+    },
+    examples: {
+      h7f6: {
+        king: "e8",
+        reply: "e8d8",
+        take: "f6d5",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "w",
+    fen: "r7/3k4/8/p2Np3/P3P1p1/6P1/4K3/2R5 w - - 1 32",
+    answers: {
+      d5b6: "The knight on b6 checks the king on d7 and attacks the rook on a8. After any legal reply it can take the rook.",
+    },
+    examples: {
+      d5b6: {
+        king: "d7",
+        reply: "d7d6",
+        take: "b6a8",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "3k3r/rbpp2bp/8/7P/6PR/8/3K1P2/1N2n3 b - - 3 19",
+    answers: {
+      e1f3: "The knight on f3 checks the king on d2 and attacks the rook on h4. After any legal reply it can take the rook.",
+    },
+    examples: {
+      e1f3: {
+        king: "d2",
+        reply: "d2c1",
+        take: "f3h4",
+      },
+    },
+  },
+  {
+    mode: "fork",
+    side: "b",
+    fen: "4k3/8/1p4p1/8/1np5/R1P1K3/8/8 b - - 1 27",
+    answers: {
+      b4c2: "The knight on c2 checks the king on e3 and attacks the rook on a3. After any legal reply it can take the rook.",
+    },
+    examples: {
+      b4c2: {
+        king: "e3",
+        reply: "e3d2",
+        take: "c2a3",
+      },
+    },
+  },
 ];

@@ -82,17 +82,43 @@ export function createSession(
     state.feedback = { kind, text };
   }
 
-  // The only callers supply an answer matched by trainer.js or the first stored answer.
-  function demonstrate(move, solved) {
+  function applyMove(move) {
     const from = move.slice(0, 2),
       to = move.slice(2);
-    reps.add(index);
     state.board[to] = state.board[from];
     state.board[from] = ".";
-    state.selected = null;
     state.highlight = { from, to };
+  }
+
+  function example() {
+    if (!state.example) return;
+    const { move } = state.feedback;
+    const steps = exercise.example(puzzle, move);
+    const index = state.example.index + 1;
+    if (index === steps.length) {
+      const solved = state.phase === "solved";
+      retry();
+      return demonstrate(move, solved);
+    }
+    const step = steps[index];
+    applyMove(step.move);
+    state.example = { index, targets: step.targets, button: step.button };
+    state.feedback.text = step.text;
+  }
+
+  // The only callers supply an answer matched by trainer.js or the first stored answer.
+  function demonstrate(move, solved) {
+    reps.add(index);
+    applyMove(move);
+    state.selected = null;
+
     state.phase = solved ? "solved" : "revealed";
     state.turn = null;
+    if (exercise.example)
+      state.example = {
+        index: 0,
+        ...exercise.example(puzzle, move)[0],
+      };
     if (exercise.replyPrompt) state.prompt = exercise.replyPrompt;
     const explanation = puzzle.answers[move];
     state.feedback = {
@@ -195,6 +221,7 @@ export function createSession(
     nameSquare: duringWorkout((value) => respond("name", value)),
     preview: duringWorkout(preview),
     hint: duringWorkout(hint),
+    example: duringWorkout(example),
     showAnswer: duringWorkout(showAnswer),
     retry: duringWorkout(retry),
     next: duringWorkout(next),

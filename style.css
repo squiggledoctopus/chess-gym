@@ -454,3 +454,12 @@ button {
     margin-top: 5px;
   }
 }
+#board .threat {
+  box-shadow: inset 0 0 0 3px #8f3365;
+  background: #ffd9df;
+}
+#example {
+  width: 100%;
+  margin-top: 8px;
+  border-color: #155f55;
+}

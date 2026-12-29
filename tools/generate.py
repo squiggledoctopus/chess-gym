@@ -7,9 +7,9 @@ from pathlib import Path
 import random
 
 import chess
-from mine import capture, consequence, mate, mating_moves, positions
+from mine import capture, consequence, forks, mate, mating_moves, positions
 
-MODES = ("capture", "danger", "mate", "consequence")
+MODES = ("capture", "danger", "mate", "consequence", "fork")
 TIERS = ("warmup", "choice", "busy", "opening")
 
 
@@ -70,6 +70,9 @@ def motif(p):
     move = next(iter(p["answers"]))
     piece = chess.Board(p["fen"]).piece_at(chess.parse_square(move[:2])).piece_type
     detail = "alternatives" if len(p["answers"]) > 1 else "single"
+    if p["mode"] == "fork":
+        target = chess.parse_square(p["examples"][move]["take"][2:])
+        return chess.piece_name(chess.Board(p["fen"]).piece_type_at(target)) + "/" + detail
     if p.get("recaptures"):
         detail = "compare targets"
     return chess.piece_name(piece) + "/" + detail
@@ -132,6 +135,11 @@ class Search:
             if n == 32
             else "busy"
         )
+        fork = ("fork", side, tier)
+        if self.remaining[fork] and not caps:
+            data = forks(b, moves)
+            if data and not any(mating_moves(b, moves)):
+                return self.offer(b, fork, data)
         mating = ("mate", side, tier)
         lesson = ("consequence", side, tier)
         take = (
@@ -150,7 +158,7 @@ class Search:
             slots.append(take)
         propose = not caps and self.remaining[lesson]
         if not (slots or propose or self.remaining[mating]):
-            return "outside open quotas"
+            return "no clear fork" if self.remaining[fork] else "outside open quotas"
         wins = list(mating_moves(b, moves))
         if wins:
             if self.remaining[mating] and all(
@@ -180,7 +188,8 @@ class Search:
             if not self.remaining.total():
                 return i
             opening = any(v and k[2] == "opening" for k, v in self.remaining.items())
-            for args in positions(rng, opening):
+            only_forks = all(k[0] == "fork" for k, v in self.remaining.items() if v)
+            for args in positions(rng, opening, only_forks):
                 result = self.inspect(*args)
                 if result is True:
                     break  # at most one exercise per game
