@@ -18,7 +18,7 @@ On phones, the action buttons sit below a scrollable board and instructions. On 
 
 ## Run locally
 
-From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and an original octopus mark. The optional Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
+From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and a local copy of the Squiggledoctopus avatar. The optional Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
 
 After changing browser JavaScript or CSS, run `npm run assets` and commit the updated `index.html`. This gives changed files new URLs so browsers can reuse unchanged assets. GitHub Pages or a browser can still serve cached HTML for a while after deployment. A reload can help if an update is missing.
 
