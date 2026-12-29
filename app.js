@@ -9,6 +9,7 @@ const board = el("board"),
   colour = el("colour");
 let session;
 const icons = {
+  foundations: "M4 2h24v24H4Z M12 2v24M20 2v24M4 10h24M4 18h24",
   capture:
     "M4 13h5m14 0h5M16 1v5m0 14v5 M16 4a9 9 0 1 0 .01 0 M16 10a3 3 0 1 0 .01 0",
   danger: "M16 2 5 6v7q0 9 11 14 11-5 11-14V6Z M11 14l4 4 7-8",
@@ -21,30 +22,49 @@ function choose() {
   session = null;
   el("train").hidden = el("summary").hidden = true;
   el("brand").hidden = el("menu").hidden = false;
+  showMenu();
+}
+el("back").onclick = el("different").onclick = choose;
+function showMenu(group) {
+  el("welcome").textContent = group?.name ?? "What shall we train today?";
+  el("all").hidden = !group;
+  el("choices").replaceChildren();
+  for (const card of group
+    ? group.children.map(catalog.workout)
+    : catalog.cards) {
+    const button = document.createElement("button");
+    button.dataset.mode = card.id;
+    button.dataset.icon = card.icon;
+    if (!Object.hasOwn(icons, card.icon))
+      throw Error("Unknown icon " + card.icon);
+    button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 32 28"><path d="${icons[card.icon]}"/></svg><span><strong></strong></span><span aria-hidden="true">›</span>`;
+    const title = button.querySelector("strong");
+    title.textContent = card.name;
+    title.after(card.benefit);
+    el("choices").append(button);
+    button.onclick = () => {
+      if (card.children) return showMenu(card);
+      session = createSession(bank, {
+        mode: card.id,
+        colour: colour.value,
+      });
+      el("menu").hidden = true;
+      render(true);
+    };
+  }
   el("welcome").focus();
   window.scrollTo(0, 0);
 }
-el("back").onclick = el("different").onclick = choose;
-for (const card of catalog.cards) {
-  const button = document.createElement("button");
-  button.dataset.mode = card.id;
-  button.dataset.icon = card.icon;
-  if (!Object.hasOwn(icons, card.icon))
-    throw Error("Unknown icon " + card.icon);
-  button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 32 28"><path d="${icons[card.icon]}"/></svg><span><strong></strong></span><span aria-hidden="true">›</span>`;
-  const title = button.querySelector("strong");
-  title.textContent = card.name;
-  title.after(card.benefit);
-  el("choices").append(button);
-  button.onclick = () => {
-    session = createSession(bank, {
-      mode: card.id,
-      colour: colour.value,
-    });
-    el("menu").hidden = true;
-    render(true);
-  };
-}
+showMenu();
+el("all").onclick = () => showMenu();
+for (const file of "abcdefgh") el("file").add(new Option(file, file));
+for (const rank of "12345678") el("rank").add(new Option(rank, rank));
+el("naming").onsubmit = (e) => {
+  e.preventDefault();
+  session.nameSquare(el("file").value + el("rank").value);
+  render(false);
+  if (el("naming").hidden) el("next").focus();
+};
 const colourName = (side) => (side === "w" ? "White" : "Black");
 function handle(action, newPuzzle = false) {
   return () => {
@@ -70,7 +90,12 @@ function buildBoard(order) {
   });
 }
 
-function draw({ board: position, highlight }) {
+function draw({ board: position, highlight, guides, interaction }) {
+  board.classList.toggle(
+    "coordinates",
+    ["locate", "name"].includes(interaction),
+  );
+  board.classList.toggle("recall", guides === false);
   for (const cell of board.children) {
     const sq = cell.dataset.square,
       p = position[sq];
@@ -80,7 +105,15 @@ function draw({ board: position, highlight }) {
     cell.setAttribute("aria-pressed", String(sq === highlight.from));
     cell.setAttribute(
       "aria-label",
-      sq + " " + (p === "." ? "empty" : owner + " " + names[p.toLowerCase()]),
+      (interaction === "name" && sq === highlight.from ? "Highlighted " : "") +
+        sq +
+        " " +
+        (interaction
+          ? cell.classList.contains("dark")
+            ? "dark "
+            : "light "
+          : "") +
+        (p === "." ? "empty" : owner + " " + names[p.toLowerCase()]),
     );
     const slot = cell.querySelector(".piece");
     if ((slot.firstElementChild?.dataset.piece ?? ".") !== p)
@@ -115,11 +148,20 @@ function render(newPuzzle) {
     workout.members.length > 1 ? lesson.name : lesson.titles?.[phase];
   el("title").hidden = !title;
   el("title").textContent = title ?? "";
-  el("prompt").hidden = !state.turn;
+  const teaching = lesson.input === "template";
+  el("train").classList.toggle("teaching", teaching);
+  el("task").hidden = teaching ? phase !== "play" : !state.turn;
+  el("piece").innerHTML = state.piece ? pieceSVG(state.piece) : "";
+  el("naming").hidden = state.interaction !== "name" || phase !== "play";
+  if (newPuzzle) el("naming").reset();
   el("prompt").textContent = state.prompt;
-  el("turn").textContent = state.turn
-    ? colourName(state.turn) + " to move"
-    : (lesson.completion ?? "");
+  el("turn").textContent = teaching
+    ? state.guides
+      ? ""
+      : "Recall"
+    : state.turn
+      ? colourName(state.turn) + " to move"
+      : (lesson.completion ?? "");
   el("preview").hidden = !lesson.preview;
   el("before").setAttribute("aria-pressed", String(phase === "before"));
   el("after").setAttribute("aria-pressed", String(phase === "after"));
@@ -164,6 +206,9 @@ el("before").onclick = handle(() => session.preview("before"));
 el("after").onclick = handle(() => session.preview("after"));
 el("hint").onclick = handle(() => session.hint());
 el("show").onclick = handle(() => session.showAnswer());
-el("retry").onclick = handle(() => session.retry());
+el("retry").onclick = handle(() => {
+  el("naming").reset();
+  session.retry();
+});
 el("again").onclick = handle(() => session.anotherWorkout(), true);
 el("next").onclick = handle(() => session.next(), true);

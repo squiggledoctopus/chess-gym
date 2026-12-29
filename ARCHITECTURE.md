@@ -14,6 +14,7 @@ flowchart TD
     U -->|Cards and names| C["workouts.js · catalog"]
     S --> C
     T --> C
+    T -->|Generate teaching templates| F["exercises/foundations.js"]
     C --> E["exercises/ · teaching rules"]
 ```
 
@@ -33,13 +34,28 @@ For example, this plan in `workouts` reuses two existing exercises. Add `"safety
 }
 ```
 
+For a tactical exercise, follow these steps. For a teaching template see [Foundations](#foundations).
+
 1. Define the chess rule and negative fixtures in [rules.test.js](rules.test.js). Implement independent solution enumeration and move checks in [rules.js](rules.js). Keep legal analysis offline. [board.js](board.js) supplies neutral square and piece names.
 2. Follow [mate.js](exercises/mate.js) for move input or [danger.js](exercises/danger.js) for square input. Supply a stable ID matching the bank’s `mode`, name, prompt, tip, tier function and wrong-answer feedback. [consequence.js](exercises/consequence.js) shows proposal previews and custom hints. Both inputs demonstrate one verified move. Multi-move play would need new session transitions and UI tests.
 3. Register the definition, choose memberships and optionally add a standalone plan. Visible plans need a benefit and an icon supported by [app.js](app.js). Exercise titles come from definitions even when no corresponding card exists.
 4. Extend the [offline generator](tools/README.md), search targets and [smoke configuration](tools/smoke.json) for both colours. Add coverage floors in [validate.js](validate.js) and verify tier agreement against independent checks. Review generated content and histories together.
 5. Exercise the new rule in headless sessions and browser tests. [catalog.test.js](catalog.test.js) shows how to inject a test catalog and check membership independently of visibility. Run the [full checks](README.md#verify).
 
-A single-member plan uses two warmups, four choices and four busy positions unless its definition supplies a ten-slot progression. With two to five members, each gets a warmup and a final challenge. Shuffled passes fill intervening choice slots. Larger groups cycle through a shuffled list using the standard tier counts. Above ten members only ten appear per round. Each slot needs a fresh matching position for its assigned colour.
+A single-member tactical plan uses two warmups, four choices and four busy positions unless its definition supplies a ten-slot progression. With two to five members, each gets a warmup and a final challenge. Shuffled passes fill intervening choice slots. Larger groups cycle through a shuffled list using the standard tier counts. Above ten members only ten appear per round. Each slot needs a fresh matching position for its assigned colour.
+
+## Foundations
+
+The `foundations` menu group lists two child workout IDs. Only the children start sessions. Each has one exercise with `input: "template"`. The catalog prevents mixing templates into tactical rounds. [trainer.js](trainer.js) delegates to the definition’s `generate(colour, random)` before scheduling tactical slots. Queue length drives progress, Finish and completion.
+
+[The lesson module](exercises/foundations.js) implements `begin` and `respond`. The session owns the mutable step, including partially placed pieces. It routes square selections, name submissions, hints and reveals to the lesson and credits solved or revealed indices through the existing rep set. The browser renders prompts and submits the two form values together. The board keeps algebraic labels for assistive technology even during visual recall.
+
+- **Coordinates** shuffles all 64 square names, reserves a random corner and centre square and takes eight other distinct names. The first five require a tap and the next five require a name. The last three hide edge labels. White sees a8 at the top left. Black sees h1 there. Reversing display order preserves every square key.
+- **Setup** uses four independent `setup-template` records. The first checks the near-right corner. The others start empty, with kings and queens, or with four missing pawns. A placement must match the requested piece symbol and an empty starting square. Reveal fills the remaining slots. No template enters the legal puzzle bank.
+
+### Validation
+
+`npm run validate` runs [foundation-rules.js](foundation-rules.js) alongside tactical validation. It uses chess.js square order, colours and the standard opening array as independent references. It checks each coordinate from each view, guided and recall prompts, all 64 candidate responses, placement alternatives, approved coaching text, hints and revealed boards. [Headless tests](foundations.test.js) include malformed templates, repeated attempts and both placement orders. [Browser tests](foundations.spec.js) compare every rendered square and colour against chess.js. The Python smoke test covers the separately registered tactical exercises.
 
 ## During practice
 
@@ -72,7 +88,7 @@ In a [tested capture exercise](session.test.js), White’s queen on g5 can take 
 
 One sampled round is one workout. The session tracks completed exercise indices in a private set. Solving and Show answer both reach the same verified demonstration and add the current index. Retries, hints and preview changes rebuild exercise state while preserving that set. Reading a snapshot or skipping ahead adds nothing.
 
-The position in the workout (`progress.current`) and completed practice (`reps`) are independent. Advancing from exercise ten enters `complete` and leaves the count available for the summary. The browser renders that count and manages focus. Starting another workout or changing settings samples a fresh round and clears the set. There is no persistent history or accuracy score.
+The position in the workout (`progress.current`) and completed practice (`reps`) are independent. Advancing from the last exercise enters `complete` and leaves the count available for the summary. The browser renders that count and manages focus. Starting another workout or changing settings samples a fresh round and clears the set. There is no persistent history or accuracy score.
 
 ## Before a puzzle reaches the browser
 

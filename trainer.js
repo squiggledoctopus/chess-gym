@@ -56,6 +56,8 @@ export function round(
   registry = catalog,
 ) {
   const { members } = registry.workout(mode);
+  const first = registry.exercise(members[0]);
+  if (first.input === "template") return first.generate(side, random);
   const colours = side === "both" ? shuffled(["w", "b"], random) : [side];
   const result = [];
   for (const slot of schedule(members, random, registry)) {

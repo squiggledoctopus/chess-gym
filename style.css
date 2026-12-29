@@ -398,3 +398,59 @@ button {
     padding: 18px;
   }
 }
+#all {
+  margin-top: 20px;
+  padding-inline: 16px;
+}
+#board.recall b {
+  visibility: hidden;
+}
+#piece:not(:empty) {
+  float: left;
+  width: 44px;
+  margin-right: 8px;
+}
+#piece svg {
+  display: block;
+  width: 100%;
+}
+#naming {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-block: 8px;
+}
+#naming select {
+  min-width: 0;
+  padding: 4px;
+}
+#naming button {
+  background: #155f55;
+  color: white;
+}
+#feedback {
+  clear: both;
+}
+#board.coordinates b {
+  font-size: clamp(11px, 3.8cqw, 18px);
+}
+@media (max-width: 849px) {
+  #train.teaching #board {
+    width: clamp(240px, calc(100dvh - 345px), 100%);
+    margin-inline: auto;
+  }
+}
+@media (max-height: 640px) and (max-width: 849px) {
+  #train.teaching .turn {
+    min-height: 22px;
+    margin-bottom: 3px;
+  }
+  #train.teaching article {
+    font-size: 0.93rem;
+    padding-top: 7px;
+  }
+  #train.teaching #feedback {
+    padding: 6px;
+    margin-top: 5px;
+  }
+}

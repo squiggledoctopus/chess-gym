@@ -1,4 +1,4 @@
-import { exercises } from "../workouts.js";
+import { tacticalExercises } from "../workouts.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -48,7 +48,7 @@ test("bounded reproducible search and independent acceptance", (t) => {
   const puzzles = read("a/puzzles.json");
   assert.deepEqual(
     new Set(puzzles.map((p) => p.mode + p.side)),
-    new Set(exercises.flatMap(({ id }) => [id + "w", id + "b"])),
+    new Set(tacticalExercises.flatMap(({ id }) => [id + "w", id + "b"])),
     "generator coverage",
   );
   const stage = () => run("stage", path("a"), path("verified"));

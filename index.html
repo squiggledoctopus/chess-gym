@@ -34,7 +34,7 @@
   <main>
     <section id="menu" aria-labelledby="welcome">
       <h2 id="welcome" tabindex="-1">What shall we train today?</h2>
-      <p>Ten exercises at your own pace.</p>
+      <p>Practise at your own pace.</p>
       <label
         >Play as
         <select id="colour" aria-label="Practice colour">
@@ -44,6 +44,7 @@
         </select></label
       >
       <div id="choices"></div>
+      <button id="all" hidden>← All workouts</button>
     </section>
     <section id="train" hidden aria-labelledby="workout">
       <div id="scroll">
@@ -69,7 +70,19 @@
         ></div>
         <article>
           <h2 id="title"></h2>
-          <p id="prompt"></p>
+          <div id="task">
+            <span id="piece" aria-hidden="true"></span>
+            <p id="prompt" aria-live="polite"></p>
+          </div>
+          <form id="naming" hidden>
+            <select aria-label="File" id="file" required>
+              <option value="">File</option>
+            </select>
+            <select aria-label="Rank" id="rank" required>
+              <option value="">Rank</option>
+            </select>
+            <button>Check</button>
+          </form>
           <div
             id="preview"
             role="group"
