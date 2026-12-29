@@ -298,7 +298,9 @@ nav {
   box-shadow: 0 4px #bcd6c8;
 }
 .avatar {
-  aspect-ratio: 64 / 58;
+  aspect-ratio: 1;
+  border: 2px solid white;
+  border-radius: 50%;
   object-fit: contain;
 }
 #summary .avatar {

@@ -659,4 +659,11 @@ test("menu and workout completion use the local avatar and favicon", async ({
   await expect(summary).toBeVisible();
   await expect(summary).toHaveAttribute("src", src);
   await summary.evaluate((image) => image.decode());
+  for (const avatar of [header, summary]) {
+    await expect(avatar).toHaveCSS("border-radius", "50%");
+    await expect(avatar).toHaveCSS("border-top", "2px solid rgb(255, 255, 255)");
+    const { width, height } = await avatar.boundingBox();
+    expect(width).toBe(height);
+  }
+  await expect(summary).toHaveCSS("width", "104px");
 });
