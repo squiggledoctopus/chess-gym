@@ -633,3 +633,30 @@ test("keyboard fork examples count once through Finish", async ({ page }) => {
   }
   await expect(page.locator("#practice")).toContainText("10 reps");
 });
+
+test("menu and workout completion use the local avatar and favicon", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const header = page.locator("#brand img");
+  await expect(header).toBeVisible();
+  const src = await header.getAttribute("src");
+  expect(src).toBe("./squiggledoctopus.webp");
+  await header.evaluate((image) => image.decode());
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect(icon).toBe("./favicon.png");
+  expect(
+    await page.evaluate(async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, icon),
+  ).toEqual([64, 64]);
+  await start(page);
+  for (let i = 0; i < 10; i++) await page.locator("#next").press("Enter");
+  const summary = page.locator("#summary img");
+  await expect(summary).toBeVisible();
+  await expect(summary).toHaveAttribute("src", src);
+  await summary.evaluate((image) => image.decode());
+});
