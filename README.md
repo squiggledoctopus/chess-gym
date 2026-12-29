@@ -6,7 +6,7 @@ See [Architecture](ARCHITECTURE.md) for the module map, a worked example and gui
 
 ## Workouts
 
-Choose **White**, **Black** or **Both** on the menu, then tap a workout to start. White is the default. **Workouts** takes you back to the menu and discards the unfinished workout. Your colour choice lasts for this visit.
+Choose **White**, **Black** or **Both** on the menu, then tap a workout to start. White is the default. **Workouts** takes you back to the menu and discards the unfinished workout. Your colour choice lasts for this visit. Browser Back returns one screen at a time, so a Foundations lesson leads back to the lesson list and then the main menu. Forward opens a fresh workout. The in-app **Workouts** button goes straight to the main menu.
 
 Workouts have ten exercises except for the four-step setup lesson. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next exercise. A hint or an unanswered skip on its own earns no rep.
 
@@ -19,6 +19,8 @@ On phones, the action buttons sit below a scrollable board and instructions. On 
 ## Run locally
 
 From the repository root run `python3 -m http.server 3000 --bind 127.0.0.1` and visit the root on port 3000. No build is required. GitHub Pages can serve this directory at `/chess-gym/`. The page uses relative paths, original inline SVG chess pieces and an original octopus mark. The optional Cloudflare Web Analytics beacon uses the public configuration from the Squiggledoctopus homepage. Training uses only local files and works if the beacon is blocked. Reloading still needs the static site.
+
+After changing browser JavaScript or CSS, run `npm run assets` and commit the updated `index.html`. This gives changed files new URLs so browsers can reuse unchanged assets. GitHub Pages or a browser can still serve cached HTML for a while after deployment. A reload can help if an update is missing.
 
 ## Verify
 
@@ -99,7 +101,7 @@ The snapshot’s `reps` counts distinct exercises solved or revealed in this wor
 
 The bank contains **400 verified puzzles** from simulated games and hand-crafted lines. Each of the four modes has 50 positions for White and 50 for Black. Mixed draws from these same positions. All 80 earlier exercises and histories are preserved.
 
-Every tactical round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Starting any workout samples a fresh round. Reloading returns to the menu. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
+Every tactical round has **10 distinct puzzles**. White is the default. Choose Black to keep Black at the bottom, or Both to alternate colours five times each, starting with a random colour. In danger exercises the opponent moves next. Starting any workout samples a fresh round. Reloading a workout starts it over. Puzzles can recur between rounds. There is no saved progress or adaptive selection.
 
 - **Mixed** starts with one warmup per mode, adds an intermediate exercise from two randomly chosen modes and ends with a busier example per mode. Each mode appears two or three times. The final proposed move can come from an opening.
 - **Spot the danger** and **Checkmate in one** draw two boards with up to five pieces, four with six or seven and four with eight or more.

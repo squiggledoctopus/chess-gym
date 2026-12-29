@@ -63,6 +63,10 @@ The `foundations` menu group lists two child workout IDs. Only the children star
 
 The browser owns screen visibility, scroll and keyboard focus. On phones the board and coaching text scroll above a separate row of actions. Leaving via Workouts discards the session without calling `next()`. At completion, Another workout calls `anotherWorkout()` on the same session. Choose a different workout returns to the menu and releases the session.
 
+The History API stores only the path of menu and workout IDs. Opening a card pushes one entry. Back and Forward render the destination without adding entries. Exercise actions and the summary share the workout entry. The main menu leaves initial focus to the browser. Navigating back to a menu focuses its heading.
+
+[The asset script](tools/assets.js) follows relative static imports and re-exports from `app.js`. It writes content hashes into stylesheet and entry script URLs and an inline import map for dependencies. The committed page works directly on Pages. CI checks the generated references and browser requests. Cache refresh depends on receiving updated HTML and import map support.
+
 The session keeps progress in memory. Reloading starts fresh. Training needs no backend, build step or runtime chess library. The optional analytics beacon can fail without interrupting play.
 
 | Responsibility | Where it lives |

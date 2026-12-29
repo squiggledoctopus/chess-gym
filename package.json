@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "validate": "node validate.js",
-    "test": "npm run validate && node --test rules.test.js session.test.js catalog.test.js foundations.test.js && playwright test"
+    "validate": "node tools/assets.js --check && node validate.js",
+    "test": "npm run validate && node --test rules.test.js session.test.js catalog.test.js foundations.test.js && playwright test",
+    "assets": "node tools/assets.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
