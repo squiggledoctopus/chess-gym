@@ -7,7 +7,7 @@
   />
   <title>Chess Gym · Squiggledoctopus</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=ddb66ad3ada3" />
   <header id="brand">
     <svg id="squiggly" viewBox="0 0 64 58" width="56" aria-hidden="true">
       <path
@@ -111,7 +111,25 @@
       ><button id="different">Choose a different workout</button>
     </section>
   </main>
-  <script type="module" src="./app.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "./workouts.js": "./workouts.js?v=6f81a9b001ed",
+        "./exercises/foundations.js": "./exercises/foundations.js?v=979ba4f12d4c",
+        "./board.js": "./board.js?v=cf5eb5fdb390",
+        "./exercises/shared.js": "./exercises/shared.js?v=712bbd84b74f",
+        "./exercises/capture.js": "./exercises/capture.js?v=8fe69ada8186",
+        "./exercises/danger.js": "./exercises/danger.js?v=1424325c158f",
+        "./exercises/mate.js": "./exercises/mate.js?v=ac94d467235d",
+        "./exercises/consequence.js": "./exercises/consequence.js?v=4c5b5655714e",
+        "./pieces.js": "./pieces.js?v=d3888bc43eed",
+        "./puzzles.js": "./puzzles.js?v=e8b8a18ff2c6",
+        "./session.js": "./session.js?v=6562da7e4fa3",
+        "./trainer.js": "./trainer.js?v=c2aefc9ed24c"
+      }
+    }
+  </script>
+  <script type="module" src="./app.js?v=c90c1adc28b3"></script>
   <!-- Cloudflare Web Analytics -->
   <script
     type="module"

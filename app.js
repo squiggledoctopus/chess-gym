@@ -18,14 +18,23 @@ const icons = {
   mixed:
     "M3 7h4c8 0 9 14 16 14h5m-4-4 4 4-4 4M3 21h4q3 0 6-4m6-7q2-3 5-3h4m-4-4 4 4-4 4",
 };
-function choose() {
+// Keep one browser entry per screen, never one per puzzle or tap.
+function visit(path, initial = false) {
+  const card = path.length ? catalog.workout(path.at(-1)) : null;
+  if (card && !card.children) {
+    session = createSession(bank, { mode: card.id, colour: colour.value });
+    el("menu").hidden = true;
+    render(true);
+    return;
+  }
   session = null;
   el("train").hidden = el("summary").hidden = true;
   el("brand").hidden = el("menu").hidden = false;
-  showMenu();
+  showMenu(card, path);
+  if (!initial) el("welcome").focus();
+  window.scrollTo(0, 0);
 }
-el("back").onclick = el("different").onclick = choose;
-function showMenu(group) {
+function showMenu(group, path) {
   el("welcome").textContent = group?.name ?? "What shall we train today?";
   el("all").hidden = !group;
   el("choices").replaceChildren();
@@ -43,20 +52,17 @@ function showMenu(group) {
     title.after(card.benefit);
     el("choices").append(button);
     button.onclick = () => {
-      if (card.children) return showMenu(card);
-      session = createSession(bank, {
-        mode: card.id,
-        colour: colour.value,
-      });
-      el("menu").hidden = true;
-      render(true);
+      const next = [...path, card.id];
+      history.pushState({ gym: next }, "");
+      visit(next);
     };
   }
-  el("welcome").focus();
-  window.scrollTo(0, 0);
 }
-showMenu();
-el("all").onclick = () => showMenu();
+window.addEventListener("popstate", (event) => visit(event.state?.gym ?? []));
+el("all").onclick =
+  el("back").onclick =
+  el("different").onclick =
+    () => history.go(-history.state.gym.length);
 for (const file of "abcdefgh") el("file").add(new Option(file, file));
 for (const rank of "12345678") el("rank").add(new Option(rank, rank));
 el("naming").onsubmit = (e) => {
@@ -212,3 +218,4 @@ el("retry").onclick = handle(() => {
 });
 el("again").onclick = handle(() => session.anotherWorkout(), true);
 el("next").onclick = handle(() => session.next(), true);
+visit(history.state?.gym ?? [], true);

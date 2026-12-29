@@ -511,7 +511,7 @@ for (const [width, height] of [
 test("Mixed identifies an exercise even without a dedicated menu card", async ({
   page,
 }) => {
-  await page.route("**/workouts.js", async (route) => {
+  await page.route(/\/workouts\.js\?v=/, async (route) => {
     await route.fulfill({
       contentType: "text/javascript",
       body: `
@@ -535,4 +535,60 @@ test("Mixed identifies an exercise even without a dedicated menu card", async ({
   await expect(page.getByRole("status")).toContainText(
     Object.values(puzzle.answers)[0],
   );
+});
+
+test("first load leaves focus alone and versions every local asset", async ({
+  page,
+}) => {
+  const assets = [];
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (
+      url.pathname.startsWith("/chess-gym/") &&
+      /\.(js|css)$/.test(url.pathname)
+    )
+      assets.push(url);
+  });
+  await page.goto("./");
+  await expect(page.locator('[data-mode="foundations"]')).toBeVisible();
+  await expect(page.locator("#welcome")).not.toBeFocused();
+  await expect(page.locator("#welcome")).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#colour")).toBeFocused();
+  expect(
+    assets.some((u) => u.pathname.endsWith("/exercises/foundations.js")),
+  ).toBe(true);
+  for (const url of assets)
+    expect(url.search, url.pathname).toMatch(/^\?v=[a-f0-9]{12}$/);
+});
+
+test("Back unwinds screens, Forward opens a fresh lesson and home can exit", async ({
+  page,
+}) => {
+  await page.goto("../");
+  const outside = page.url();
+  await page.goto("./");
+  const home = page.locator('[data-mode="foundations"]');
+  const setup = page.locator('[data-mode="setup"]');
+  await page.selectOption("#colour", "b");
+  await home.click();
+  await page.goBack();
+  await expect(home).toBeVisible();
+  await page.goForward();
+  await setup.click();
+  await page.click("#next");
+  await page.goBack();
+  await expect(setup).toBeVisible();
+  await expect(page.locator("#colour")).toHaveValue("b");
+  await page.goForward();
+  await expect(page.locator("#step")).toHaveText("1 of 4");
+  await page.reload();
+  await expect(page.locator("#step")).toHaveText("1 of 4");
+  await page.click("#back");
+  await expect(home).toBeVisible();
+  await start(page, "mate");
+  await page.goBack();
+  await expect(home).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(outside);
 });

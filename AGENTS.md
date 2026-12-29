@@ -27,6 +27,7 @@
 ## Development workflow
 - Treat the GitHub issue as the specification when one is provided. Keep changes within scope and document assumptions and limitations.
 - Add automated tests for new behaviour at the layer that owns it. Use deterministic random injection for session and sampling tests. Cover UI behaviour with Playwright, including keyboard, mobile and blocked analytics.
+- After editing browser modules or CSS, run `npm run assets` and include the updated `index.html`. CI checks the generated versions.
 - Before opening a PR, run `npm test` for full validation, Node tests and Playwright. Also run `node --test tools/smoke.test.js` with the pinned Python dependency. See [setup](README.md#verify) and [offline dependencies](tools/README.md#offline-production).
 - Update [ARCHITECTURE.md](ARCHITECTURE.md) when responsibilities or data flow change, the README for public API or usage changes, and this file for durable working rules.
 - Before committing or pushing, verify the Git author and committer use the `squiggledoctopus` identity and its GitHub noreply address. Check the commits being pushed too.
