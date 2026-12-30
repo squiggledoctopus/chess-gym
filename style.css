@@ -187,6 +187,8 @@ select {
   overflow: hidden;
   box-shadow: 0 4px 0 #254e47;
 }
+/* Forced dark mode can invert CSS colours even with a declared theme.
+   SVG swatches keep square colours and highlights stable in that mode. */
 #board button {
   border-radius: 0;
   min-height: 0;
@@ -197,19 +199,26 @@ select {
   width: 100%;
   padding: 0;
   border: none;
-  background: #f6e5c4;
   color: #14282a;
   user-select: none;
 }
+#board button,
+#piece:not(:empty) {
+  background: #f6e5c4
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23f6e5c4'/%3E%3C/svg%3E");
+}
 #board .dark {
-  background: #76a797;
+  background: #76a797
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%2376a797'/%3E%3C/svg%3E");
 }
 #board .selected {
-  background: #ffd163;
+  background: #ffd163
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23ffd163'/%3E%3C/svg%3E");
   box-shadow: inset 0 0 0 3px #91560d;
 }
 #board .target {
-  background: #bfeb83;
+  background: #bfeb83
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23bfeb83'/%3E%3C/svg%3E");
   box-shadow: inset 0 0 0 3px #267251;
 }
 .piece {
@@ -224,6 +233,10 @@ select {
 
 b {
   position: absolute;
+  background: #14282a;
+  padding: 1px;
+  border-radius: 2px;
+  color: white;
   font: bold max(9px, 1.85cqw)/1 system-ui;
   top: 3%;
   left: 4%;
@@ -412,6 +425,7 @@ button {
 }
 #piece:not(:empty) {
   float: left;
+  border-radius: 6px;
   width: 44px;
   margin-right: 8px;
 }
@@ -461,10 +475,64 @@ button {
 }
 #board .threat {
   box-shadow: inset 0 0 0 3px #8f3365;
-  background: #ffd9df;
+  background: #ffd9df
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23ffd9df'/%3E%3C/svg%3E");
 }
 #example {
   width: 100%;
   margin-top: 8px;
   border-color: #155f55;
+}
+
+/* Automatic darkening can paint both armies white. Supply our own palettes. */
+:root {
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #102320;
+    color: #eef9f4;
+  }
+  small,
+  label,
+  #back {
+    color: #a3dccc;
+  }
+  button,
+  select,
+  #preview button {
+    background: #203b36;
+    border-color: #638e83;
+  }
+  #choices button {
+    box-shadow: 0 3px #081815;
+  }
+  #choices button:not([data-icon="mixed"]) svg {
+    color: #153e39;
+  }
+  #turn:not(:empty),
+  #feedback.good {
+    background: #20523e;
+  }
+  #feedback {
+    background: #393729;
+  }
+  #summary {
+    background: #19332e;
+    box-shadow: 0 4px #081815;
+  }
+  #example {
+    border-color: #82bfac;
+  }
+  #preview [aria-pressed="true"],
+  #next,
+  #again,
+  #naming button,
+  #choices button[data-icon="mixed"] {
+    background: #82dcc5;
+    color: #102320;
+  }
+  :focus-visible {
+    outline-color: #ffba78;
+  }
 }

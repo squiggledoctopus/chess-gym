@@ -661,9 +661,62 @@ test("menu and workout completion use the local avatar and favicon", async ({
   await summary.evaluate((image) => image.decode());
   for (const avatar of [header, summary]) {
     await expect(avatar).toHaveCSS("border-radius", "50%");
-    await expect(avatar).toHaveCSS("border-top", "2px solid rgb(255, 255, 255)");
+    await expect(avatar).toHaveCSS(
+      "border-top",
+      "2px solid rgb(255, 255, 255)",
+    );
     const { width, height } = await avatar.boundingBox();
     expect(width).toBe(height);
   }
   await expect(summary).toHaveCSS("width", "104px");
+});
+
+test("light, dark and forced dark preserve the painted board", async ({
+  page,
+}) => {
+  const cdp = await page.context().newCDPSession(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("./");
+  await start(page, "capture");
+  await page.mouse.move(0, 0);
+  const board = page.locator("#board");
+  // Forced darkening occurs after CSS computation. Compare real rendered pixels.
+  async function pixels(colorScheme, enabled) {
+    await page.emulateMedia({ colorScheme });
+    await cdp.send("Emulation.setAutoDarkModeOverride", { enabled });
+    const png = await board.screenshot();
+    return png.toString("base64");
+  }
+  const light = await pixels("light", false);
+  for (const [scheme, auto] of [
+    ["dark", false],
+    ["dark", true],
+    ["light", true],
+  ]) {
+    const sample = await pixels(scheme, auto);
+    const changes = await page.evaluate(
+      async (images) => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        async function read(data) {
+          const image = new Image();
+          image.src = "data:image/png;base64," + data;
+          await image.decode();
+          canvas.width = image.width;
+          canvas.height = image.height;
+          ctx.drawImage(image, 0, 0);
+          // Ignore the curved edge where the surrounding page shows through.
+          return ctx.getImageData(4, 4, image.width - 8, image.height - 8).data;
+        }
+        const a = await read(images[0]),
+          b = await read(images[1]);
+        return a.reduce(
+          (count, value, i) => count + (Math.abs(value - b[i]) > 40),
+          0,
+        );
+      },
+      [light, sample],
+    );
+    expect(changes, scheme + " forced=" + auto).toBeLessThan(100);
+  }
 });
