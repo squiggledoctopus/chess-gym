@@ -24,10 +24,15 @@ export function pieceSVG(piece) {
   if (piece === ".") return "";
   const [body, detail] = shapes[piece.toLowerCase()];
   const white = piece === piece.toUpperCase();
+  // A paint server keeps Chromium auto-darkening from whitening the outlines
+  // and black pieces. The colour fallback also works in standalone SVGs.
   const ink = "#10212c";
-  return `<svg aria-hidden="true" data-piece="${piece}" viewBox="0 0 48 48" fill="${white ? "white" : ink}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+  const paint = `url(#ink) ${ink}`;
+  return `<svg aria-hidden="true" data-piece="${piece}" viewBox="0 0 48 48" fill="${white ? "white" : ink}" stroke="${paint}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+ <g fill="${white ? "white" : paint}">
  <path d="${body}"/>
  <path d="M7 44V41L12 36H36L41 41V44Z"/>
- <path fill="none" stroke="${white ? ink : "white"}" stroke-width="2.4" d="${detail}${white ? "" : "M14 36H34"}"/>
+ </g>
+ <path fill="none" stroke="${white ? paint : "white"}" stroke-width="2.4" d="${detail}${white ? "" : "M14 36H34"}"/>
  </svg>`;
 }

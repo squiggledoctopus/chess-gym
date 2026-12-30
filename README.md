@@ -6,6 +6,8 @@ See [Architecture](ARCHITECTURE.md) for the module map, a worked example and gui
 
 ## Workouts
 
+The interface follows your device’s light or dark setting. Board colours stay consistent so you can recognise light squares, dark squares and both sides’ pieces.
+
 Choose **White**, **Black** or **Both** on the menu, then tap a workout to start. White is the default. **Workouts** takes you back to the menu and discards the unfinished workout. Your colour choice lasts for this visit. Browser Back returns one screen at a time, so a Foundations lesson leads back to the lesson list and then the main menu. Forward opens a fresh workout. The in-app **Workouts** button goes straight to the main menu.
 
 Workouts have ten exercises except for the four-step setup lesson. **Solving an exercise or choosing Show answer earns one rep.** Mistakes, hints and retries are welcome. They never reduce credit, and revisiting an exercise never adds a second rep. You can skip any exercise with Next exercise. A hint or an unanswered skip on its own earns no rep.
